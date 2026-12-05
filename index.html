@@ -1276,24 +1276,27 @@ $('#rs').onclick=()=>{try{const t=$('#bk').value;const d=JSON.parse(t.slice(t.in
   ask('복원','붙여넣은 내용으로 지금 데이터를 바꿀까요?',()=>change(()=>{if(!Array.isArray(d.cfg))d.cfg=S.cfg;S=norm(d)}))}catch(e){$('#st').textContent='복원할 수 없는 내용이에요.'}};
 
 /* ===== 결제 안내 (카톡·문자) ===== 문구·계좌는 계정 데이터(cfg/msg)에 저장, 프로그램 파일에는 넣지 않음 */
-const DEF_TPL=`안녕하세요
-{학원}입니다
+const DEF_TPL=`안녕하세요 😊
+🎵 {학원}입니다
+
 
 {이름} 학생 출석부를 확인해 보니 {날짜} 수업부터 새 회차(1회차)가 시작되어 연락드렸어요.
 
-시간 있으실 때 수강료 결제 부탁드릴게요.
+시간 있으실 때 수강료 결제 부탁드릴게요 🙏
 
-수강료: {금액}
-{계좌}
 
-현금, 카드, 김포페이 모두 가능합니다.
+💰 수강료: {금액}
+🏦 {계좌}
 
-모바일 카드 결제를 원하시면 <결제선생> 링크를 보내드릴 수 있어요. 필요하시면 말씀해 주세요.`;
+
+💳 현금, 카드, 김포페이 모두 가능합니다.
+
+📱 모바일 카드 결제를 원하시면 <결제선생> 링크를 보내드릴 수 있어요. 필요하시면 말씀해 주세요.`;
 const msgCfg=()=>(S.cfg||[]).find(c=>c.id==='msg')||{};
 const manwon=n=>{n=Math.round(+n||0);if(!n)return'';const m=Math.floor(n/10000),r=n%10000;
   const rs=r?(r%1000===0?r/1000+'천':r.toLocaleString('ko-KR')):'';return (m?m.toLocaleString('ko-KR')+'만'+(rs?' ':''):'')+rs+'원'};
 const PH=/\{(학원|이름|날짜|금액|계좌)\}/g;
-function fillMsg(tpl,v){return tpl.split('\n').filter(l=>[...l.matchAll(PH)].every(m=>v[m[1]])).map(l=>l.replace(PH,(_,k)=>v[k])).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+function fillMsg(tpl,v){return tpl.split('\n').filter(l=>[...l.matchAll(PH)].every(m=>v[m[1]])).map(l=>l.replace(PH,(_,k)=>v[k])).join('\n').replace(/\n{4,}/g,'\n\n\n').trim()}
 function msgVals(c,s){const d=s?(s.cur[s.plan]||s.cur[s.cur.length-1]):'2026-12-02',dt=d&&parse(d);
   return {학원:c.ac||'',이름:s?s.name:'홍길동',날짜:dt?`${dt.getMonth()+1}월 ${dt.getDate()}일`:'',금액:manwon(s?s.fee:130000),계좌:(c.bank||'')+(c.bank&&c.holder?` (${c.holder})`:'')}}
 const payMsg=s=>{const c=msgCfg();return fillMsg(c.tpl||DEF_TPL,msgVals(c,s))};
