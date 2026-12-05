@@ -303,6 +303,13 @@ header h1{padding-right:56px}
 .alert .dbtn.dpay{color:#fff;background:var(--red);border-color:var(--red);font-weight:700;margin-left:4px}
 .alert.soon::before{background:var(--p2)}.alert.soon h2{color:var(--p2)}.alert.soon{background:linear-gradient(90deg,var(--blueBg),var(--card) 70%)}
 #views .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:99px;background:var(--red);color:#fff;font-size:11px;line-height:18px;font-weight:700;text-align:center;vertical-align:1px}
+/* 구글 계정 연동 바 (지인용 웹 주소에서만) */
+.fbbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:12px 16px;margin:0 0 16px;font-size:14px}
+.fbbar .msg{flex:1 1 240px;color:var(--mute)}.fbbar .msg b{color:var(--ink)}
+.fbbar.on{box-shadow:var(--sh),inset 4px 0 0 #1aa260}.fbbar.on .msg b{color:#1aa260}
+.fbbar button{min-height:40px}
+.gbtn{display:inline-flex;align-items:center;gap:8px;background:#fff!important;color:#1f1f1f!important;border:1px solid #c7c7c7!important;font-weight:600}
+.gbtn svg{width:18px;height:18px}
 /* 지난 출석 수정 */
 .mo span{display:flex;flex-wrap:wrap;gap:4px}
 .dbtn{min-height:0;padding:3px 9px;border-radius:8px;background:var(--paper);font-size:13px;font-weight:500;color:var(--ink);border:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -358,6 +365,7 @@ header h1{padding-right:56px}
 </div></header>
 
 <main class="band"><div class="wrap">
+  <div id="fbBar" class="fbbar" hidden></div>
   <div class="bar">
     <div class="datenav">
       <button id="prev" aria-label="전날">◀</button>
@@ -560,6 +568,8 @@ const num=v=>+(String(v||'').replace(/[^0-9]/g,''))||0;
 const payAmt=s=>(s.fee||0)*(s.plan===12?3:1);
 let rMonth=today().slice(0,7);
 const APP=window.AndroidApp||null;
+/* 지인용 웹 주소(GitHub Pages)에서는 구글 계정(Firebase)으로 PC·폰 연동 */
+const FB_HOST=/(^|\.)jart-academy\.github\.io$/.test(location.hostname);
 let S={students:[],extra:[]},view='day',filter='all',saveT=null,open=new Set(),pick=null;
 const LS='academy-attendance-v1';
 $('#day').value=today();
@@ -1057,14 +1067,15 @@ applyTheme();
 let cloud=null,ready=false,pending=0;const wq={};
 const ids=arr=>{const m={};arr.forEach(o=>m[o.id]=JSON.stringify(o));return m};
 const snapState=()=>({s:ids(S.students),x:ids(S.extra)});
-function stMsg(){$('#st').textContent=pending?'저장 중…':'저장됨 · 실시간 연동 중 (내 claude.ai 계정)'}
+let CLOUD_LABEL='내 claude.ai 계정';
+function stMsg(){$('#st').textContent=pending?'저장 중…':'저장됨 · 실시간 연동 중 ('+CLOUD_LABEL+')'}
 function cwrite(kind,id,body){
   const col=kind==='s'?cloud.students:cloud.extra,key=kind+id;pending++;stMsg();
   const run=()=>(body?col.doc(id).set(JSON.parse(body)):col.doc(id).delete()).catch(e=>{
-    if(e&&e.code==='unavailable')return new Promise(r=>setTimeout(r,800+Math.random()*800)).then(()=>body?col.doc(id).set(JSON.parse(body)):col.doc(id).delete());
+    if(e&&(e.code==='unavailable'||e.code==='deadline-exceeded'))return new Promise(r=>setTimeout(r,800+Math.random()*800)).then(()=>body?col.doc(id).set(JSON.parse(body)):col.doc(id).delete());
     throw e});
   wq[key]=(wq[key]||Promise.resolve()).then(run).then(()=>{pending--;stMsg()},e=>{pending--;
-    $('#st').textContent=e&&e.code==='quota_exceeded'?'저장 공간이 가득 찼어요. 백업을 복사해 두고 알려 주세요.':'저장하지 못한 내용이 있어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'});
+    $('#st').textContent=e&&(e.code==='quota_exceeded'||e.code==='resource-exhausted')?'저장 공간이 가득 찼어요. 백업을 복사해 두고 알려 주세요.':e&&e.code==='permission-denied'?'저장 권한이 없어요. 로그아웃 후 다시 로그인해 주세요.':'저장하지 못한 내용이 있어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'});
 }
 function persist(prev){
   const cur=snapState();
@@ -1277,7 +1288,7 @@ if(!APP)(async()=>{
     offer(await dk.install.state());
   }catch(e){}
 })();
-if(!APP)(async()=>{
+if(!APP&&!FB_HOST)(async()=>{
   const timer=setTimeout(()=>{$('#st').textContent=cloud?'연결이 늦어요 · 화면이 최신이 아닐 수 있어요':'이 브라우저에만 저장돼요 · 백업을 자주 복사해 두세요'},10000);
   try{
     const cl=window.claude;if(!cl||!cl.use)throw 0;
@@ -1312,6 +1323,66 @@ if(!APP)(async()=>{
     c.students.onSnapshot(q=>{got.s=q;apply()},fail);
     c.extra.onSnapshot(q=>{got.x=q;apply()},fail);
   }catch(e){clearTimeout(timer);cloud=null;$('#st').textContent='이 브라우저에만 저장돼요 · 백업을 자주 복사해 두세요'}
+})();
+/* ===== 구글 계정 연동 (Firebase) : 지인용 웹 주소 전용 =====
+   기록 위치: users/<구글 uid>/students/*, users/<uid>/extra/* · 규칙상 본인만 읽고 씀 */
+const FBC={apiKey:"AIzaSyCBpY2S2RKgFyVzLro_IA-ekT635ZrvFEY",authDomain:"academy-sync-1139d.firebaseapp.com",projectId:"academy-sync-1139d",
+  storageBucket:"academy-sync-1139d.firebasestorage.app",messagingSenderId:"544544356544",appId:"1:544544356544:web:6b7522438f391bdf7a5525"};
+const FBV='https://www.gstatic.com/firebasejs/10.12.2/';
+const GSVG='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+let FB=null;
+function fbUI(user,state){
+  const b=$('#fbBar');b.hidden=false;b.classList.toggle('on',!!user);
+  if(user){b.innerHTML=`<span class="msg"><b>● PC·폰 연동 중</b> · ${esc(user.email||'구글 계정')}</span><button id="fbOut">로그아웃</button>`;
+    $('#fbOut').onclick=()=>ask('로그아웃','로그아웃하면 이 기기에서는 연동된 기록이 보이지 않아요. 기록은 구글 계정에 안전하게 남아 있고, 다시 로그인하면 그대로 보여요.',()=>{FB.U.signOut(FB.auth).then(()=>location.reload())},'로그아웃');return}
+  if(state==='loading'){b.innerHTML='<span class="msg">연동 기능을 불러오는 중…</span>';return}
+  if(!cloud)$('#st').textContent='이 브라우저에만 저장돼요 · 백업을 자주 복사해 두세요';
+  if(state==='fail'){b.innerHTML='<span class="msg">연동 기능을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. 지금은 <b>이 브라우저에만</b> 저장돼요.</span>';return}
+  b.innerHTML=`<span class="msg"><b>PC·폰 연동</b> · 구글 계정으로 로그인하면 PC와 폰에서 같은 기록을 볼 수 있어요. 지금은 이 브라우저에만 저장돼요.</span><button class="gbtn" id="fbIn">${GSVG}구글로 로그인</button>`;
+  $('#fbIn').onclick=fbLogin;
+}
+async function fbLogin(){
+  if(!FB)return;const {U,auth}=FB,pv=new U.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
+  try{await U.signInWithPopup(auth,pv)}
+  catch(e){const c=e&&e.code||'';
+    if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'){try{await U.signInWithRedirect(auth,pv)}catch(_){}}
+    else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')ask('로그인하지 못했어요','잠시 후 다시 눌러 주세요. 계속 안 되면 크롬에서 팝업 차단을 풀어 주세요.'+(c?' ('+c+')':''),null)}
+}
+function fbStart(F,fs,uid){
+  const mk=name=>{const ref=F.collection(fs,'users',uid,name);
+    return {doc:id=>({set:o=>F.setDoc(F.doc(ref,id),o),delete:()=>F.deleteDoc(F.doc(ref,id))}),onSnapshot:(cb,err)=>F.onSnapshot(ref,cb,err)}};
+  const c={students:mk('students'),extra:mk('extra')};
+  let got={s:null,x:null},migrated=false;
+  const timer=setTimeout(()=>{if(!ready)$('#st').textContent='연결이 늦어요 · 인터넷 연결을 확인해 주세요'},10000);
+  const clone=d=>JSON.parse(JSON.stringify(d.data()||{}));
+  const apply=()=>{
+    if(!got.s||!got.x)return;
+    const keep=(arr,docs)=>{const m={};arr.forEach(o=>m[o.id]=o);return docs.map(d=>{const v={...clone(d),id:d.id},o=m[d.id];
+      if(!o)return v;Object.keys(o).forEach(k=>delete o[k]);return Object.assign(o,v)})};
+    S=norm({students:keep(S.students,got.s.docs),extra:keep(S.extra,got.x.docs)});
+    render();$('#bk').value=JSON.stringify(S);
+    if(!got.s.metadata.fromCache&&!got.x.metadata.fromCache){clearTimeout(timer);ready=true;if(!pending)stMsg();if(!migrated){migrated=true;migrate()}}
+  };
+  const migrate=()=>{
+    if(S.students.length||S.extra.length)return;
+    let l=null;try{l=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
+    if(!l||!Array.isArray(l.students)||!l.students.length)return;
+    S=norm(JSON.parse(JSON.stringify(l)));render();persist({s:{},x:{}});
+    $('#st').textContent=`이 브라우저에 있던 기록(학생 ${S.students.length}명)을 구글 계정으로 옮겼어요`;
+  };
+  clearTimeout(saveT);CLOUD_LABEL='구글 계정';cloud=c;ready=false;$('#st').textContent='불러오는 중…';
+  const fail=e=>{$('#st').textContent=e&&e.code==='permission-denied'?'기록을 읽을 권한이 없어요. 로그아웃 후 다시 로그인해 주세요.':'연결이 끊겼어요 · 새로고침해 주세요'};
+  c.students.onSnapshot(q=>{got.s=q;apply()},fail);
+  c.extra.onSnapshot(q=>{got.x=q;apply()},fail);
+}
+if(FB_HOST&&!APP)(async()=>{
+  fbUI(null,'loading');
+  try{
+    const [A,U,F]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(FBV+f)));
+    const app=A.initializeApp(FBC),auth=U.getAuth(app),fs=F.getFirestore(app);
+    FB={U,auth};let started=false;
+    U.onAuthStateChanged(auth,user=>{fbUI(user);if(user&&!started){started=true;fbStart(F,fs,user.uid)}});
+  }catch(e){fbUI(null,'fail')}
 })();
 }
 </script>
