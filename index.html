@@ -1306,10 +1306,14 @@ const inFrame=(()=>{try{return window.top!==window}catch(e){return true}})();
 /* 공유·문자 앱을 바로 못 열 때: 문구를 복사해 두고, 눌러서 앱을 여는 버튼을 보여 줌 */
 async function msgFallback(kind,s,t){
   const ok=await copyTxt(t),tel=(s.tel||'').replace(/[^\d+]/g,''),sep=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?'&':'?';
-  ask(ok?'안내 문구를 복사했어요':'복사하지 못했어요',ok?(kind==='m'?'아래 버튼으로 문자 앱을 열고, 내용 칸이 비어 있으면 길게 눌러 붙여넣기 해 주세요.':'아래 버튼으로 카카오톡을 열고 보호자 대화방에 길게 눌러 붙여넣기 한 뒤 전송해 주세요.'):'아래 문구를 길게 눌러 복사해 주세요.\n\n'+t,null);
+  ask(ok?'안내 문구를 복사했어요':'복사하지 못했어요',ok?(kind==='m'?'아래 버튼으로 문자 앱을 열고, 내용 칸이 비어 있으면 길게 눌러 붙여넣기 해 주세요.':(/Android/i.test(navigator.userAgent)?'‘카카오톡으로 보내기’를 누르면 문구가 채워진 채로 카톡이 열려요. 보호자를 골라 전송해 주세요. 안 되면 ‘카카오톡만 열기’를 눌러 보호자 대화방에 길게 눌러 붙여넣기 해 주세요.':'아래 버튼으로 카카오톡을 열고 보호자 대화방에 길게 눌러 붙여넣기 한 뒤 전송해 주세요.')):'아래 문구를 길게 눌러 복사해 주세요.\n\n'+t,null);
   const a=document.createElement('a');a.className='dbtn';a.style.cssText='display:inline-block;margin-top:12px;padding:8px 14px;text-decoration:none';a.target='_blank';a.rel='noopener';
-  if(kind==='m'){a.href='sms:'+tel+sep+'body='+encodeURIComponent(t);a.textContent='문자 앱 열기'}else{a.href='kakaotalk://launch';a.textContent='카카오톡 열기'}
+  const and=/Android/i.test(navigator.userAgent);
+  if(kind==='m'){a.href='sms:'+tel+sep+'body='+encodeURIComponent(t);a.textContent='문자 앱 열기'}
+  else if(and){a.href='intent:#Intent;action=android.intent.action.SEND;type=text/plain;package=com.kakao.talk;S.android.intent.extra.TEXT='+encodeURIComponent(t)+';end';a.textContent='카카오톡으로 보내기'}
+  else{a.href='kakaotalk://launch';a.textContent='카카오톡 열기'}
   $('#dB').append(document.createElement('br'),a);
+  if(kind!=='m'&&and){const b2=a.cloneNode();b2.href='intent://launch#Intent;scheme=kakaotalk;package=com.kakao.talk;end';b2.textContent='카카오톡만 열기';b2.style.marginLeft='8px';$('#dB').append(b2)}
 }
 async function sendMsg(kind,s){
   const t=payMsg(s);
