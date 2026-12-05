@@ -558,7 +558,7 @@ header h1{padding-right:56px}
 </div></div>
 <div class="dlg" id="msgDlg" role="dialog" aria-modal="true" aria-labelledby="msgT"><div class="wide">
   <h3 id="msgT">결제 안내 문구 설정</h3>
-  <p class="note" style="margin:0">카톡·문자로 보낼 결제 안내 문구예요. 이 계정에만 저장돼요.</p>
+  <p class="note" style="margin:0">문자·카톡으로 보낼 결제 안내 문구예요. 이 계정에만 저장돼요.</p>
   <label>학원 이름<input id="mAc" placeholder="예: ○○ 음악학원" autocomplete="off"></label>
   <label>은행·계좌번호<input id="mBank" placeholder="예: ○○은행 123-456-789012" autocomplete="off"></label>
   <label>예금주<input id="mHolder" placeholder="예: 홍길동" autocomplete="off"></label>
@@ -680,7 +680,7 @@ function render(){
   if(!dues.length&&!soon.length)$('#soon').innerHTML='<div class="empty">지금 결제할 학생도, 곧 결제 회차가 되는 학생도 없어요.</div>';
   const lastBtn=s=>`<button class="dbtn" data-att="${s.id}|${s.cur[s.cur.length-1]}" title="눌러서 날짜 수정">${fmt(s.cur[s.cur.length-1])}</button>`;
   const payBtn=s=>`<button class="dbtn dpay" data-a="pay" data-id="${s.id}">결제 완료</button>`;
-  $('#alert').innerHTML=(over.length?`<div class="alert over" role="status"><h2>결제 회차가 지난 학생 ${over.length}명</h2><p class="note">결제 회차가 끝났는데 결제 없이 수업을 더 들었어요.</p><ul>${over.sort((a,b)=>(b.cur.length-b.plan)-(a.cur.length-a.plan)).map(s=>`<li><b>${esc(s.name)}</b> — ${s.plan}회 완료 후 <b class="ov">${s.cur.length-s.plan}회 더 수업</b> · 결제 회차 ${fmt(s.cur[s.plan-1])} · 마지막 수업 ${lastBtn(s)} ${payBtn(s)}<span class="sendb"><button class="dbtn snd" data-msg="k|${s.id}">카톡</button><button class="dbtn snd" data-msg="m|${s.id}" title="${s.tel?esc(s.tel):'보호자 번호 없음 · 받는 사람을 직접 골라요'}">문자</button><button class="dbtn snd" data-msg="c|${s.id}">복사</button></span></li>`).join('')}</ul></div>`:'')
+  $('#alert').innerHTML=(over.length?`<div class="alert over" role="status"><h2>결제 회차가 지난 학생 ${over.length}명</h2><p class="note">결제 회차가 끝났는데 결제 없이 수업을 더 들었어요.</p><ul>${over.sort((a,b)=>(b.cur.length-b.plan)-(a.cur.length-a.plan)).map(s=>`<li><b>${esc(s.name)}</b> — ${s.plan}회 완료 후 <b class="ov">${s.cur.length-s.plan}회 더 수업</b> · 결제 회차 ${fmt(s.cur[s.plan-1])} · 마지막 수업 ${lastBtn(s)} ${payBtn(s)}<span class="sendb"><button class="dbtn snd" data-msg="m|${s.id}" title="${s.tel?esc(s.tel):'보호자 번호 없음 · 받는 사람을 직접 골라요'}">문자</button><button class="dbtn snd" data-msg="c|${s.id}">복사</button></span></li>`).join('')}</ul></div>`:'')
     +(just.length?`<div class="alert" role="status"><h2>결제 회차가 된 학생 ${just.length}명</h2><ul>${just.map(s=>`<li><b>${esc(s.name)}</b> — ${s.plan}회 수업 완료 · 마지막 수업 ${lastBtn(s)} ${payBtn(s)}</li>`).join('')}</ul></div>`:'');
   ['day','week','pay','all','reg','rev','stat'].forEach(v=>$('#v'+v[0].toUpperCase()+v.slice(1)).hidden=v!==view);
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
@@ -1298,7 +1298,7 @@ function msgVals(c,s){const d=s?(s.cur[s.plan]||s.cur[s.cur.length-1]):'2026-12-
   return {학원:c.ac||'',이름:s?s.name:'홍길동',날짜:dt?`${dt.getMonth()+1}월 ${dt.getDate()}일`:'',금액:manwon(s?s.fee:130000),계좌:(c.bank||'')+(c.bank&&c.holder?` (${c.holder})`:'')}}
 const payMsg=s=>{const c=msgCfg();return fillMsg(c.tpl||DEF_TPL,msgVals(c,s))};
 function msgBarUpd(n){const c=msgCfg();
-  $('#msgBar').innerHTML=`<span>${n?'‘결제 회차가 지난 학생’ 옆 <b>카톡·문자</b> 버튼으로 결제 안내를 보낼 수 있어요.':'결제 안내 문구를 미리 설정해 둘 수 있어요.'}${c.bank?'':' <span class="warn">계좌가 아직 비어 있어요.</span>'}</span><button class="dbtn" id="msgSet">안내 문구 설정</button>`;
+  $('#msgBar').innerHTML=`<span>${n?'‘결제 회차가 지난 학생’ 옆 <b>문자·복사</b> 버튼으로 결제 안내를 보낼 수 있어요. 카톡은 ‘복사’ 후 붙여넣기 하세요.':'결제 안내 문구를 미리 설정해 둘 수 있어요.'}${c.bank?'':' <span class="warn">계좌가 아직 비어 있어요.</span>'}</span><button class="dbtn" id="msgSet">안내 문구 설정</button>`;
   $('#msgSet').onclick=openMsgDlg}
 const mobile=()=>matchMedia('(pointer:coarse)').matches;
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){
