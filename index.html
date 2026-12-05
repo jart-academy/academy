@@ -310,6 +310,15 @@ header h1{padding-right:56px}
 .fbbar button{min-height:40px}
 .gbtn{display:inline-flex;align-items:center;gap:8px;background:#fff!important;color:#1f1f1f!important;border:1px solid #c7c7c7!important;font-weight:600}
 .gbtn svg{width:18px;height:18px}
+/* 결제 안내 보내기 */
+.msgbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:-4px 0 14px;font-size:14px;color:var(--mute)}
+.msgbar .warn{color:var(--red,#d93025);font-weight:600}
+.sendb{display:inline-flex;gap:6px;margin-left:6px;vertical-align:middle}
+.dbtn.snd{min-width:0;padding-left:10px;padding-right:10px}
+.dlg>div.wide{max-width:560px;max-height:calc(100vh - 32px);overflow:auto}
+.dlg textarea{font:inherit;font-size:14px;line-height:1.5;border-radius:12px;padding:10px;border:1px solid var(--line,#ccd);background:var(--bg2,transparent);color:inherit}
+.mprev{white-space:pre-wrap;word-break:keep-all;font:inherit;font-size:13.5px;line-height:1.55;margin:0;padding:12px 14px;border-radius:12px;background:var(--bg2,rgb(127 127 127/.08));max-height:240px;overflow:auto}
+.dlg details summary{cursor:pointer;margin-top:12px;font-weight:600}
 /* 지난 출석 수정 */
 .mo span{display:flex;flex-wrap:wrap;gap:4px}
 .dbtn{min-height:0;padding:3px 9px;border-radius:8px;background:var(--paper);font-size:13px;font-weight:500;color:var(--ink);border:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -403,6 +412,7 @@ header h1{padding-right:56px}
 
   <section id="vPay" hidden>
     <h2 class="s">결제 임박</h2>
+    <div class="msgbar" id="msgBar"></div>
     <div id="alert"></div>
     <div id="soon"></div>
   </section>
@@ -469,7 +479,8 @@ header h1{padding-right:56px}
       <div class="w"><label for="nFee" id="feeL">월 수강료</label>
         <div class="seg" role="group" aria-labelledby="feeL" id="feeSeg"><button type="button" data-fee="130000">130,000원</button><button type="button" data-fee="250000">250,000원</button><button type="button" data-fee="">직접 입력</button></div>
         <input id="nFee" inputmode="numeric" placeholder="금액 입력 (원) 예: 150,000" autocomplete="off" hidden style="margin-top:8px;width:100%"></div>
-      <label class="w">메모 (선택)<input id="nNote" placeholder="예: 학부모 010-0000-0000"></label>
+      <label class="w">보호자 연락처 (선택 · 결제 안내 문자용)<input id="nTel" type="tel" inputmode="tel" placeholder="예: 010-1234-5678" autocomplete="off"></label>
+      <label class="w">메모 (선택)<input id="nNote" placeholder="예: 형제 함께 수강"></label>
       <div class="w"><label for="nJoin">수강 시작 (선택 · 오래된 학생이면 대략이라도)</label>
         <div class="join2"><input type="month" id="nJoin" aria-label="수강 시작 연월"><input id="nMon" inputmode="numeric" placeholder="또는 몇 개월 차" aria-label="지금 몇 개월 차" autocomplete="off"></div>
         <div class="note" id="nJoinT"></div></div>
@@ -544,6 +555,20 @@ header h1{padding-right:56px}
   <p class="note" style="margin:10px 0 0">‘자동’은 폰·PC의 밝기 설정을 따라가요. 테마는 이 기기에 저장돼요.</p>
   <div class="acts"><button class="pri" id="thOk">완료</button></div>
 </div></div>
+<div class="dlg" id="msgDlg" role="dialog" aria-modal="true" aria-labelledby="msgT"><div class="wide">
+  <h3 id="msgT">결제 안내 문구 설정</h3>
+  <p class="note" style="margin:0">카톡·문자로 보낼 결제 안내 문구예요. 이 계정에만 저장돼요.</p>
+  <label>학원 이름<input id="mAc" placeholder="예: ○○ 음악학원" autocomplete="off"></label>
+  <label>은행·계좌번호<input id="mBank" placeholder="예: ○○은행 123-456-789012" autocomplete="off"></label>
+  <label>예금주<input id="mHolder" placeholder="예: 홍길동" autocomplete="off"></label>
+  <details id="mAdv"><summary>문구 전체 고치기</summary>
+    <p class="note" style="margin:6px 0">중괄호 칸은 보낼 때 자동으로 바뀌어요: <b>{이름}</b> 학생 이름 · <b>{날짜}</b> 새 회차 1회차 날짜 · <b>{금액}</b> 수강료 · <b>{학원}</b> · <b>{계좌}</b> 계좌와 예금주. 값이 비어 있는 줄은 빠져요.</p>
+    <textarea id="mTpl" rows="13" style="width:100%"></textarea>
+    <button type="button" id="mDef" style="margin-top:6px">기본 문구로 되돌리기</button>
+  </details>
+  <h4 style="margin:12px 0 4px">미리보기</h4><pre class="mprev" id="msgPrev"></pre>
+  <div class="acts"><button id="mNo">취소</button><button class="pri" id="mOk">저장</button></div>
+</div></div>
 <div class="dlg" id="dlg"><div><h3 id="dT"></h3><p id="dB" style="margin:0"></p><div class="acts"><button id="dNo">취소</button><button class="pri" id="dOk">확인</button></div></div></div>
 
 <script>
@@ -570,13 +595,13 @@ let rMonth=today().slice(0,7);
 const APP=window.AndroidApp||null;
 /* 지인용 웹 주소(GitHub Pages)에서는 구글 계정(Firebase)으로 PC·폰 연동 */
 const FB_HOST=/(^|\.)jart-academy\.github\.io$/.test(location.hostname);
-let S={students:[],extra:[]},view='day',filter='all',saveT=null,open=new Set(),pick=null;
+let S={students:[],extra:[],cfg:[]},view='day',filter='all',saveT=null,open=new Set(),pick=null;
 const LS='academy-attendance-v1';
 $('#day').value=today();
 
 /* 학생: {id,name,plan,note,sched:[{w:0~6,t:'HH:MM'}],cur:[현재 회차 출석일],log:[{t:'a'|'p',d}]}
    임시 등록: S.extra=[{id,sid,d,t}] */
-function norm(d){d.extra=Array.isArray(d.extra)?d.extra:[];d.students.forEach(s=>{s.fee=+s.fee||0;s.sched=Array.isArray(s.sched)?s.sched:[];s.cur=s.cur||[];s.log=s.log||[];s.abs=Array.isArray(s.abs)?s.abs:[];s.eg=!!s.eg});return d}
+function norm(d){d.extra=Array.isArray(d.extra)?d.extra:[];d.cfg=Array.isArray(d.cfg)?d.cfg:[];d.students.forEach(s=>{s.fee=+s.fee||0;s.sched=Array.isArray(s.sched)?s.sched:[];s.cur=s.cur||[];s.log=s.log||[];s.abs=Array.isArray(s.abs)?s.abs:[];s.eg=!!s.eg});return d}
 /* 수강 기간: s.joined='YYYY-MM' (직접 입력, 대략) · 없으면 첫 수업/등록일 */
 const curYM=()=>today().slice(0,7);
 const ymAdd=(ym,n)=>{const d=new Date(+ym.slice(0,4),+ym.slice(5,7)-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
@@ -648,13 +673,13 @@ function render(){
   $('#sToday').textContent=st.filter(s=>attended(s,day)).length;
   const dues=st.filter(s=>due(s)&&!ended(s));$('#sDue').textContent=dues.length;
   const over=dues.filter(s=>s.cur.length>s.plan),just=dues.filter(s=>s.cur.length===s.plan);
-  $('#payCnt').hidden=!dues.length;$('#payCnt').textContent=dues.length;
+  msgBarUpd(over.length);$('#payCnt').hidden=!dues.length;$('#payCnt').textContent=dues.length;
   const soon=st.filter(s=>!ended(s)&&s.plan>1&&s.cur.length===s.plan-1).map(s=>({s,nx:nextClass(s)})).sort((a,b)=>(a.nx?a.nx.d+a.nx.t:'9')<(b.nx?b.nx.d+b.nx.t:'9')?-1:1);
   $('#soon').innerHTML=soon.length?`<div class="alert soon" role="status"><h2>다음 수업이 결제 회차인 학생 ${soon.length}명</h2><ul>${soon.map(({s,nx})=>`<li><b>${esc(s.name)}</b> — ${s.cur.length}/${s.plan}회 · 다음 수업 ${nx?`<b>${fmt(nx.d)} ${t12(nx.t)}</b>`:'시간표 없음'}</li>`).join('')}</ul></div>`:'';
   if(!dues.length&&!soon.length)$('#soon').innerHTML='<div class="empty">지금 결제할 학생도, 곧 결제 회차가 되는 학생도 없어요.</div>';
   const lastBtn=s=>`<button class="dbtn" data-att="${s.id}|${s.cur[s.cur.length-1]}" title="눌러서 날짜 수정">${fmt(s.cur[s.cur.length-1])}</button>`;
   const payBtn=s=>`<button class="dbtn dpay" data-a="pay" data-id="${s.id}">결제 완료</button>`;
-  $('#alert').innerHTML=(over.length?`<div class="alert over" role="status"><h2>결제 회차가 지난 학생 ${over.length}명</h2><p class="note">결제 회차가 끝났는데 결제 없이 수업을 더 들었어요.</p><ul>${over.sort((a,b)=>(b.cur.length-b.plan)-(a.cur.length-a.plan)).map(s=>`<li><b>${esc(s.name)}</b> — ${s.plan}회 완료 후 <b class="ov">${s.cur.length-s.plan}회 더 수업</b> · 결제 회차 ${fmt(s.cur[s.plan-1])} · 마지막 수업 ${lastBtn(s)} ${payBtn(s)}</li>`).join('')}</ul></div>`:'')
+  $('#alert').innerHTML=(over.length?`<div class="alert over" role="status"><h2>결제 회차가 지난 학생 ${over.length}명</h2><p class="note">결제 회차가 끝났는데 결제 없이 수업을 더 들었어요.</p><ul>${over.sort((a,b)=>(b.cur.length-b.plan)-(a.cur.length-a.plan)).map(s=>`<li><b>${esc(s.name)}</b> — ${s.plan}회 완료 후 <b class="ov">${s.cur.length-s.plan}회 더 수업</b> · 결제 회차 ${fmt(s.cur[s.plan-1])} · 마지막 수업 ${lastBtn(s)} ${payBtn(s)}<span class="sendb"><button class="dbtn snd" data-msg="k|${s.id}">카톡</button><button class="dbtn snd" data-msg="m|${s.id}" title="${s.tel?esc(s.tel):'보호자 번호 없음 · 받는 사람을 직접 골라요'}">문자</button><button class="dbtn snd" data-msg="c|${s.id}">복사</button></span></li>`).join('')}</ul></div>`:'')
     +(just.length?`<div class="alert" role="status"><h2>결제 회차가 된 학생 ${just.length}명</h2><ul>${just.map(s=>`<li><b>${esc(s.name)}</b> — ${s.plan}회 수업 완료 · 마지막 수업 ${lastBtn(s)} ${payBtn(s)}</li>`).join('')}</ul></div>`:'');
   ['day','week','pay','all','reg','rev','stat'].forEach(v=>$('#v'+v[0].toUpperCase()+v.slice(1)).hidden=v!==view);
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
@@ -1066,11 +1091,11 @@ applyTheme();
 /* 실시간 저장소: 학생·임시등록을 각각 한 문서로 저장 (data/users/<id>/app/students/*, .../extra/*) */
 let cloud=null,ready=false,pending=0;const wq={};
 const ids=arr=>{const m={};arr.forEach(o=>m[o.id]=JSON.stringify(o));return m};
-const snapState=()=>({s:ids(S.students),x:ids(S.extra)});
+const snapState=()=>({s:ids(S.students),x:ids(S.extra),c:ids(S.cfg||[])});
 let CLOUD_LABEL='내 claude.ai 계정';
 function stMsg(){$('#st').textContent=pending?'저장 중…':'저장됨 · 실시간 연동 중 ('+CLOUD_LABEL+')'}
 function cwrite(kind,id,body){
-  const col=kind==='s'?cloud.students:cloud.extra,key=kind+id;pending++;stMsg();
+  const col=kind==='s'?cloud.students:kind==='x'?cloud.extra:cloud.cfg,key=kind+id;if(!col)return;pending++;stMsg();
   const run=()=>(body?col.doc(id).set(JSON.parse(body)):col.doc(id).delete()).catch(e=>{
     if(e&&(e.code==='unavailable'||e.code==='deadline-exceeded'))return new Promise(r=>setTimeout(r,800+Math.random()*800)).then(()=>body?col.doc(id).set(JSON.parse(body)):col.doc(id).delete());
     throw e});
@@ -1079,9 +1104,9 @@ function cwrite(kind,id,body){
 }
 function persist(prev){
   const cur=snapState();
-  for(const k of ['s','x']){
-    for(const id in cur[k])if(prev[k][id]!==cur[k][id])cwrite(k,id,cur[k][id]);
-    for(const id in prev[k])if(!(id in cur[k]))cwrite(k,id,null);
+  for(const k of ['s','x','c']){const pk=prev[k]||{};
+    for(const id in cur[k])if(pk[id]!==cur[k][id])cwrite(k,id,cur[k][id]);
+    for(const id in pk)if(!(id in cur[k]))cwrite(k,id,null);
   }
 }
 function save(prev){
@@ -1164,7 +1189,7 @@ let shWhen='all';
 function shWhenSet(v){shWhen=v;$('#shWhen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
 $('#shWhen').onclick=e=>{const b=e.target.closest('[data-v]');if(b)shWhenSet(b.dataset.v)};
 function startEdit(s){
-  resetForm();$('#shWhenBox').hidden=false;shWhenSet(startOf(s)&&startOf(s)<weekRange(today())[0]&&s.log.some(l=>l.t==='a'&&l.d<weekRange(today())[0])?'week':'all');$('#nName').value=s.name;$('#nPlan').value=s.plan;$('#nNote').value=s.note||'';feeSet(s.fee||null);$('#nEg').checked=!!s.eg;$('#nJoin').value=s.joined||'';joinUpd('ym');
+  resetForm();$('#shWhenBox').hidden=false;shWhenSet(startOf(s)&&startOf(s)<weekRange(today())[0]&&s.log.some(l=>l.t==='a'&&l.d<weekRange(today())[0])?'week':'all');$('#nName').value=s.name;$('#nPlan').value=s.plan;$('#nNote').value=s.note||'';$('#nTel').value=s.tel||'';feeSet(s.fee||null);$('#nEg').checked=!!s.eg;$('#nJoin').value=s.joined||'';joinUpd('ym');
   s.sched.forEach(x=>slotRow(x));$('#add').dataset.edit=s.id;
   $('#pastSum').textContent=`이전 기록 추가 (지금 ${s.cur.length}/${s.plan}회 · 필요할 때만)`;
   $('#fTitle').textContent=s.name+' 정보·시간표 수정';$('#fSave').textContent='수정 저장';$('#fCancel').hidden=false;
@@ -1216,7 +1241,7 @@ $('#fCancel').onclick=resetForm;
 $('#nFee').oninput=()=>{const n=num($('#nFee').value);$('#nFee').value=n?n.toLocaleString('ko-KR'):''};
 $('#add').addEventListener('submit',e=>{
   e.preventDefault();const name=$('#nName').value.trim();if(!name)return;
-  const plan=+$('#nPlan').value,note=$('#nNote').value.trim(),fee=num($('#nFee').value),eg=$('#nEg').checked,id=$('#add').dataset.edit,jn=$('#nJoin').value;
+  const plan=+$('#nPlan').value,note=$('#nNote').value.trim(),tel=$('#nTel').value.trim(),fee=num($('#nFee').value),eg=$('#nEg').checked,id=$('#add').dataset.edit,jn=$('#nJoin').value;
   if(jn&&!/^\d{4}-\d{2}$/.test(jn)){ask('수강 시작 확인','수강 시작은 2025-03처럼 연-월로 넣어 주세요.',null);return}
   if(jn&&jn>curYM()){ask('수강 시작 확인','수강 시작은 이번 달 이후로 넣을 수 없어요.',null);return}
   const seen=new Set(),sched=[...document.querySelectorAll('#slots .srow')].map(r=>({w:+r.querySelector('.sw').value,t:r.querySelector('.stt').value}))
@@ -1230,8 +1255,8 @@ $('#add').addEventListener('submit',e=>{
         if(shWhen==='all'){delete s.sh}
         else{const md=weekRange(today())[0];
           s.sh=(Array.isArray(s.sh)&&s.sh.length?s.sh:[{d:'0000-01-01',sched:s.sched}]).filter(h=>h.d<md);if(!s.sh.length)s.sh=[{d:'0000-01-01',sched:s.sched}];s.sh.push({d:md,sched})}}
-      s.name=name;s.plan=plan;s.note=note;s.fee=fee;s.sched=sched;s.eg=eg;if(jn)s.joined=jn;else delete s.joined}
-    else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:[today(),...xd].sort()[0]};if(jn)s.joined=jn;S.students.push(s)}
+      s.name=name;s.plan=plan;s.note=note;if(tel)s.tel=tel;else delete s.tel;s.fee=fee;s.sched=sched;s.eg=eg;if(jn)s.joined=jn;else delete s.joined}
+    else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:[today(),...xd].sort()[0]};if(tel)s.tel=tel;if(jn)s.joined=jn;S.students.push(s)}
     if(pd&&!s.log.some(l=>l.t==='p'&&l.d===pd)){const p={t:'p',d:pd,cyc:[]};if(pa)p.a=pa;if(pm)p.m=pm;s.log.push(p)}
     xd.forEach(d=>{if(!attended(s,d)){s.log.push({t:'a',d});s.cur.push(d)}});
     s.cur.sort();
@@ -1247,7 +1272,55 @@ $('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);$('#tdy').oncli
 $('#q').oninput=render;$('#day').onchange=()=>{if(!$('#day').value)$('#day').value=today();render()};
 $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText($('#bk').value);$('#cp').textContent='복사됨'}catch(e){$('#bk').select();try{document.execCommand('copy');$('#cp').textContent='복사됨'}catch(_){}}};
 $('#rs').onclick=()=>{try{const t=$('#bk').value;const d=JSON.parse(t.slice(t.indexOf('{')));if(!Array.isArray(d.students))throw 0;
-  ask('복원','붙여넣은 내용으로 지금 데이터를 바꿀까요?',()=>change(()=>{S=norm(d)}))}catch(e){$('#st').textContent='복원할 수 없는 내용이에요.'}};
+  ask('복원','붙여넣은 내용으로 지금 데이터를 바꿀까요?',()=>change(()=>{if(!Array.isArray(d.cfg))d.cfg=S.cfg;S=norm(d)}))}catch(e){$('#st').textContent='복원할 수 없는 내용이에요.'}};
+
+/* ===== 결제 안내 (카톡·문자) ===== 문구·계좌는 계정 데이터(cfg/msg)에 저장, 프로그램 파일에는 넣지 않음 */
+const DEF_TPL=`안녕하세요
+{학원}입니다
+
+{이름} 학생 출석부를 확인해 보니 {날짜} 수업부터 새 회차(1회차)가 시작되어 연락드렸어요.
+
+시간 있으실 때 수강료 결제 부탁드릴게요.
+
+수강료: {금액}
+{계좌}
+
+현금, 카드, 김포페이 모두 가능합니다.
+모바일 카드 결제를 원하시면 <결제선생> 링크를 보내드릴 수 있어요. 필요하시면 말씀해 주세요.`;
+const msgCfg=()=>(S.cfg||[]).find(c=>c.id==='msg')||{};
+const manwon=n=>{n=Math.round(+n||0);if(!n)return'';const m=Math.floor(n/10000),r=n%10000;
+  const rs=r?(r%1000===0?r/1000+'천':r.toLocaleString('ko-KR')):'';return (m?m.toLocaleString('ko-KR')+'만'+(rs?' ':''):'')+rs+'원'};
+const PH=/\{(학원|이름|날짜|금액|계좌)\}/g;
+function fillMsg(tpl,v){return tpl.split('\n').filter(l=>[...l.matchAll(PH)].every(m=>v[m[1]])).map(l=>l.replace(PH,(_,k)=>v[k])).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+function msgVals(c,s){const d=s?(s.cur[s.plan]||s.cur[s.cur.length-1]):'2026-12-02',dt=d&&parse(d);
+  return {학원:c.ac||'',이름:s?s.name:'홍길동',날짜:dt?`${dt.getMonth()+1}월 ${dt.getDate()}일`:'',금액:manwon(s?s.fee:130000),계좌:(c.bank||'')+(c.bank&&c.holder?` (${c.holder})`:'')}}
+const payMsg=s=>{const c=msgCfg();return fillMsg(c.tpl||DEF_TPL,msgVals(c,s))};
+function msgBarUpd(n){const c=msgCfg();
+  $('#msgBar').innerHTML=`<span>${n?'‘결제 회차가 지난 학생’ 옆 <b>카톡·문자</b> 버튼으로 결제 안내를 보낼 수 있어요.':'결제 안내 문구를 미리 설정해 둘 수 있어요.'}${c.bank?'':' <span class="warn">계좌가 아직 비어 있어요.</span>'}</span><button class="dbtn" id="msgSet">안내 문구 설정</button>`;
+  $('#msgSet').onclick=openMsgDlg}
+const mobile=()=>matchMedia('(pointer:coarse)').matches;
+async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){
+  const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();return ok}}
+async function sendMsg(kind,s){
+  const t=payMsg(s);
+  if(kind==='c'||(!mobile()&&!APP)){const ok=await copyTxt(t);
+    ask(ok?'안내 문구를 복사했어요':'복사하지 못했어요',ok?(kind==='m'?`PC에서는 문자를 바로 보낼 수 없어요. 폰 문자나 PC 카톡에 붙여넣기(Ctrl+V) 해서 보내 주세요.${s.tel?' 보호자 번호: '+s.tel:''}`:'카카오톡에서 보호자 대화방을 열고 붙여넣기(Ctrl+V) 한 뒤 전송해 주세요.'):t,null);return}
+  if(APP&&APP.share){copyTxt(t);APP.share(t);return}
+  if(kind==='m'){const tel=(s.tel||'').replace(/[^\d+]/g,''),sep=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?'&':'?';
+    location.href='sms:'+tel+sep+'body='+encodeURIComponent(t);return}
+  if(navigator.share){try{await navigator.share({text:t})}catch(e){}return}
+  const ok=await copyTxt(t);ask(ok?'안내 문구를 복사했어요':'복사하지 못했어요',ok?'카카오톡에서 보호자 대화방을 열고 붙여넣기 한 뒤 전송해 주세요.':t,null);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-msg]');if(!b)return;const [k,id]=b.dataset.msg.split('|'),s=byId(id);if(s)sendMsg(k,s)});
+function mPrevUpd(){const c={ac:$('#mAc').value.trim(),bank:$('#mBank').value.trim(),holder:$('#mHolder').value.trim()};
+  const ov=S.students.find(s=>!ended(s)&&s.cur.length>s.plan);$('#msgPrev').textContent=fillMsg($('#mTpl').value||DEF_TPL,msgVals(c,ov||null))}
+function openMsgDlg(){const c=msgCfg();$('#mAc').value=c.ac||'';$('#mBank').value=c.bank||'';$('#mHolder').value=c.holder||'';$('#mTpl').value=c.tpl||DEF_TPL;$('#mAdv').open=false;mPrevUpd();$('#msgDlg').classList.add('open');$('#mAc').focus()}
+['#mAc','#mBank','#mHolder','#mTpl'].forEach(q=>$(q).addEventListener('input',mPrevUpd));
+$('#mDef').onclick=()=>{$('#mTpl').value=DEF_TPL;mPrevUpd()};
+$('#mNo').onclick=()=>$('#msgDlg').classList.remove('open');
+$('#mOk').onclick=()=>{const tpl=$('#mTpl').value.trim(),o={id:'msg',ac:$('#mAc').value.trim(),bank:$('#mBank').value.trim(),holder:$('#mHolder').value.trim()};
+  if(tpl&&tpl!==DEF_TPL.trim())o.tpl=tpl;
+  if(change(()=>{S.cfg=S.cfg.filter(c=>c.id!=='msg');S.cfg.push(o)})){$('#msgDlg').classList.remove('open');$('#st').textContent='안내 문구를 저장했어요 · '+$('#st').textContent}};
 
 function load(d){if(d&&Array.isArray(d.students))S=norm(d);render();$('#bk').value=JSON.stringify(S)}
 $('#tt').innerHTML=topts('16:00');
@@ -1296,14 +1369,14 @@ if(!APP&&!FB_HOST)(async()=>{
     if(!db||!user)throw 0;
     const uid=await user.id();if(!uid)throw 0;
     const root=db.doc('data/users/'+uid+'/app');
-    const c={students:root.collection('students'),extra:root.collection('extra')};
+    const c={students:root.collection('students'),extra:root.collection('extra'),cfg:root.collection('cfg')};
     let got={s:null,x:null},migrated=false;
     const clone=d=>JSON.parse(JSON.stringify(d.data()||{}));
     const apply=()=>{
       if(!got.s||!got.x)return;
       const keep=(arr,docs)=>{const m={};arr.forEach(o=>m[o.id]=o);return docs.map(d=>{const v={...clone(d),id:d.id},o=m[d.id];
         if(!o)return v;Object.keys(o).forEach(k=>delete o[k]);return Object.assign(o,v)})};
-      S=norm({students:keep(S.students,got.s.docs),extra:keep(S.extra,got.x.docs)});
+      S=norm({students:keep(S.students,got.s.docs),extra:keep(S.extra,got.x.docs),cfg:got.c?keep(S.cfg,got.c.docs):S.cfg});
       render();$('#bk').value=JSON.stringify(S);
       if(!got.s.metadata.fromCache&&!got.x.metadata.fromCache){clearTimeout(timer);ready=true;if(!pending)stMsg();if(!migrated){migrated=true;migrate()}}
     };
@@ -1322,6 +1395,7 @@ if(!APP&&!FB_HOST)(async()=>{
     const fail=e=>{if(e&&e.code==='revoked'){$('#st').textContent='이 화면에서는 더 이상 저장할 수 없어요'}else{$('#st').textContent='연결이 끊겼어요 · 다시 열어 주세요'}};
     c.students.onSnapshot(q=>{got.s=q;apply()},fail);
     c.extra.onSnapshot(q=>{got.x=q;apply()},fail);
+    c.cfg.onSnapshot(q=>{got.c=q;apply()},()=>{});
   }catch(e){clearTimeout(timer);cloud=null;$('#st').textContent='이 브라우저에만 저장돼요 · 백업을 자주 복사해 두세요'}
 })();
 /* ===== 구글 계정 연동 (Firebase) : 지인용 웹 주소 전용 =====
@@ -1351,7 +1425,7 @@ async function fbLogin(){
 function fbStart(F,fs,uid){
   const mk=name=>{const ref=F.collection(fs,'users',uid,name);
     return {doc:id=>({set:o=>F.setDoc(F.doc(ref,id),o),delete:()=>F.deleteDoc(F.doc(ref,id))}),onSnapshot:(cb,err)=>F.onSnapshot(ref,cb,err)}};
-  const c={students:mk('students'),extra:mk('extra')};
+  const c={students:mk('students'),extra:mk('extra'),cfg:mk('cfg')};
   let got={s:null,x:null},migrated=false;
   const timer=setTimeout(()=>{if(!ready)$('#st').textContent='연결이 늦어요 · 인터넷 연결을 확인해 주세요'},10000);
   const clone=d=>JSON.parse(JSON.stringify(d.data()||{}));
@@ -1359,7 +1433,7 @@ function fbStart(F,fs,uid){
     if(!got.s||!got.x)return;
     const keep=(arr,docs)=>{const m={};arr.forEach(o=>m[o.id]=o);return docs.map(d=>{const v={...clone(d),id:d.id},o=m[d.id];
       if(!o)return v;Object.keys(o).forEach(k=>delete o[k]);return Object.assign(o,v)})};
-    S=norm({students:keep(S.students,got.s.docs),extra:keep(S.extra,got.x.docs)});
+    S=norm({students:keep(S.students,got.s.docs),extra:keep(S.extra,got.x.docs),cfg:got.c?keep(S.cfg,got.c.docs):S.cfg});
     render();$('#bk').value=JSON.stringify(S);
     if(!got.s.metadata.fromCache&&!got.x.metadata.fromCache){clearTimeout(timer);ready=true;if(!pending)stMsg();if(!migrated){migrated=true;migrate()}}
   };
@@ -1374,6 +1448,7 @@ function fbStart(F,fs,uid){
   const fail=e=>{$('#st').textContent=e&&e.code==='permission-denied'?'기록을 읽을 권한이 없어요. 로그아웃 후 다시 로그인해 주세요.':'연결이 끊겼어요 · 새로고침해 주세요'};
   c.students.onSnapshot(q=>{got.s=q;apply()},fail);
   c.extra.onSnapshot(q=>{got.x=q;apply()},fail);
+  c.cfg.onSnapshot(q=>{got.c=q;apply()},()=>{});
 }
 if(FB_HOST&&!APP)(async()=>{
   fbUI(null,'loading');
