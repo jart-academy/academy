@@ -41,6 +41,9 @@ details.chkd>summary h2::after{content:" ▾";font-size:13px}details.chkd[open]>
 .chkl2{list-style:none;margin:10px 0 0;padding:0;max-height:360px;overflow:auto}.chkl2 li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;padding:7px 0;border-top:1px solid var(--line)}
 .chkl2 .acts{display:flex;gap:6px}.bkw{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.bkw span{flex:1 1 220px}
 .inav{display:flex;gap:6px;margin-left:auto}
+.clrw{position:relative;display:block}.clrw input{width:100%;padding-right:40px}
+.clrx{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:24px;height:24px;min-height:0;padding:0;border:0;border-radius:50%;background:#b8c0cc;color:#fff;font:700 13px/24px sans-serif;text-align:center;cursor:pointer;display:none;box-shadow:none}
+.clrx:hover{background:#7d8796}.clrw:hover .clrx.on,.clrw:focus-within .clrx.on{display:block}
 .incset{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}.incset input{width:5.5em;min-height:36px;text-align:right}
 #iStu td.n,#iStu th.n{text-align:right}#iStu tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .statg>div{padding:16px 18px}.statg b{font-size:30px}
@@ -1617,6 +1620,13 @@ function revXls(all){const rows=[];S.students.forEach(s=>s.log.forEach(l=>{if(l.
   saveFile(`매출_${all?'전체':rMonth}.csv`,csvOut([['결제일','학생','결제 방법','금액'],...rows,['합계','','',tot]]),'text/csv','#rMsg')}
 $('#rXls').onclick=()=>revXls(false);$('#rXlsAll').onclick=()=>revXls(true);
 
+/* 이름 검색창: 마우스를 올리거나 누르면 오른쪽 끝에 X → 한 번에 지우기 */
+['#q','#gQ','#tq'].forEach(k=>{const i=$(k);if(!i)return;const w=document.createElement('span');w.className='clrw';i.before(w);w.append(i);
+  const x=document.createElement('button');x.type='button';x.className='clrx';x.textContent='✕';x.setAttribute('aria-label','검색어 지우기');x.title='지우기';w.append(x);
+  const upd=()=>x.classList.toggle('on',!!i.value);i.addEventListener('input',upd);
+  x.addEventListener('mousedown',e=>e.preventDefault());
+  x.onclick=e=>{e.preventDefault();e.stopPropagation();i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));upd();i.focus()};
+  new MutationObserver(upd).observe(i,{attributes:true});setInterval(upd,800)});
 function load(d){if(d&&Array.isArray(d.students))S=norm(d);render();$('#bk').value=JSON.stringify(S)}
 $('#tt').innerHTML=topts('16:00');
 if(APP){
