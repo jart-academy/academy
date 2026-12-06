@@ -189,7 +189,7 @@ table.xls{border-collapse:collapse;table-layout:fixed;font-size:14px;font-varian
 .xls td.gb{border-left:3px solid var(--ink)}.xls td.xd i{font-style:normal;color:var(--blue);font-weight:700;margin-right:1px;font-size:.9em}.xls td.xd{overflow:hidden;text-overflow:clip}
 .xls th{background:var(--blueBg);color:var(--ink);font-weight:600;font-size:13px}
 .xls td.xn{font-weight:700;text-align:left;background:var(--card);position:sticky;left:0;z-index:1}
-.xls td.xd{height:32px;font-size:13px;padding-left:1px;padding-right:1px}.xls th{white-space:normal}.xls td.xd[data-att]{cursor:pointer}.xls td.xd[data-att]:hover{background:var(--blueBg)}.xls td.xadd:hover::after{content:'+';color:var(--blue);font-weight:700}.xls td.xp{height:28px}
+.xls td.xd{height:32px;font-size:13px;padding-left:1px;padding-right:1px}.xls th{white-space:normal}.xls td.xd[data-att]{cursor:pointer}.xls td.xd[data-att]:hover{background:var(--blueBg)}.xls td.xadd:hover::after{content:'+';color:var(--blue);font-weight:700}.xls td.xp{height:28px}.xls .xpe{cursor:pointer;border-radius:4px;padding:0 2px}.xls .xpe:hover{background:var(--blueBg);color:var(--blue)}
 .xls td.xp{text-align:left;font-size:12px;color:var(--mute);padding-top:3px;padding-bottom:3px;white-space:normal;min-width:0}
 .xls td.xp.xe{color:var(--mute);opacity:.6}
 .xls tr.xb td{border-bottom:2px solid var(--line)}
@@ -561,6 +561,14 @@ header h1{padding-right:56px}
   <div class="err" id="aE"></div>
   <div class="acts"><button id="aNo">취소</button><button class="pri" id="aOk">저장</button></div>
 </div></div>
+<div class="dlg" id="peDlg" role="dialog" aria-modal="true" aria-labelledby="peT"><div>
+  <h3 id="peT"></h3>
+  <div class="pm" role="group" aria-label="결제 방법" id="peM"></div>
+  <label>금액 (원)<input id="peA" inputmode="numeric" autocomplete="off"></label>
+  <label>결제일<input type="date" id="peD"></label>
+  <div class="err" id="peE"></div>
+  <div class="acts"><button id="peDel" style="margin-right:auto;color:var(--red)">결제 삭제</button><button id="peNo">취소</button><button class="pri" id="peOk">저장</button></div>
+</div></div>
 <div class="dlg" id="attDlg" role="dialog" aria-modal="true" aria-labelledby="atT"><div>
   <h3 id="atT"></h3>
   <div class="from" id="atFrom"></div>
@@ -910,7 +918,7 @@ function regTable(rows,availPx,fontPx){
     const fill=N-need,anyP=gs.some(g=>g.ps.length);
     gs.forEach((g,gi)=>{const w=Math.max(1,g.ds.length),cls=gi?' gb':'',last=gi===gs.length-1;
       for(let k=0;k<w;k++)top+=`<td class="xd${k===0?cls:''}" data-att="${r.s.id}|${g.ds[k]||''}" title="${g.ds[k]?fmt(g.ds[k])+' 출석 수정':'눌러서 출석 추가'}">${k===0?`<i>${circ(g.no)}</i>`:''}${g.ds[k]?md(g.ds[k]):''}</td>`;
-      bot+=`<td class="xp${cls}" colspan="${w+(last?fill:0)}">${g.ps.map(pt).join(' · ')}</td>`});
+      bot+=`<td class="xp${cls}" colspan="${w+(last?fill:0)}">${g.ps.map(p=>{const i=r.s.log.indexOf(p);return i<0?pt(p):`<span class="xpe" data-pe="${r.s.id}|${i}" role="button" tabindex="0" title="눌러서 결제 수정">${pt(p)}</span>`}).join(' · ')}</td>`});
     for(let k=0;k<fill;k++)top+=`<td class="xd xadd" data-att="${r.s.id}|" title="눌러서 출석 추가"></td>`;
     if(!gs.length)bot+=`<td class="xp xe" colspan="${N}">결제 없음</td>`;
     return `<tbody class="xs"><tr class="xt"><td class="xn" rowspan="2">${esc(r.s.name)}</td>${top}</tr><tr class="xb">${bot}</tr></tbody>`}).join('')}</table>`;
@@ -1056,6 +1064,27 @@ function attInfo(){const {s,d}=AT,nd=$('#atD').value;
     :!d&&nd>lastPay(s)?`이번 회차에 더해져 ${s.cur.length+1}/${s.plan}회가 돼요.`:'지난 결제 회차의 기록이라 지금 회차 수는 그대로예요.'}
 $('#atD').oninput=$('#atD').onchange=attInfo;
 $('#atNo').onclick=()=>$('#attDlg').classList.remove('open');
+/* 출석부: 결제 내역 눌러서 수정·삭제 */
+let PE=null,peM=null;
+$('#peM').innerHTML=METHODS.map(k=>`<button data-m="${k}" aria-pressed="false">${k}</button>`).join('');
+$('#peM').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;peM=peM===b.dataset.m?null:b.dataset.m;
+  $('#peM').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===peM))};
+function openPe(s,i){const p=s.log[i];if(!p||p.t!=='p')return;PE={s,p};peM=p.m||null;
+  $('#peT').textContent=s.name+' 결제 수정';$('#peM').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===peM));
+  $('#peA').value=p.a!=null?(+p.a).toLocaleString('ko-KR'):'';$('#peD').value=p.d;$('#peE').textContent='';
+  $('#peDlg').classList.add('open');$('#peD').focus()}
+$('#peA').oninput=()=>{const n=num($('#peA').value);$('#peA').value=n?n.toLocaleString('ko-KR'):''};
+$('#peNo').onclick=()=>$('#peDlg').classList.remove('open');
+$('#peOk').onclick=()=>{const {s,p}=PE,d=$('#peD').value,a=num($('#peA').value);
+  if(!d){$('#peE').textContent='결제일을 골라 주세요.';return}
+  if(d>today()){$('#peE').textContent='오늘 이후 날짜는 넣을 수 없어요.';return}
+  $('#peDlg').classList.remove('open');
+  if(change(()=>{p.d=d;if(peM)p.m=peM;else delete p.m;if(a)p.a=a;else delete p.a}))$('#st').textContent=`${s.name} 결제를 고쳤어요 · `+$('#st').textContent};
+$('#peDel').onclick=()=>{const {s,p}=PE,isLast=s.log.filter(l=>l.t==='p').pop()===p;$('#peDlg').classList.remove('open');
+  ask('결제 삭제',`${s.name} 학생의 ${fmt(p.d)} 결제(${p.m||'방법 미기록'}${p.a!=null?' '+won(p.a):''}) 기록을 지울까요?${isLast&&p.cyc&&p.cyc.length?' 마지막 결제라서 이전 회차로 되돌아가요.':''}`,()=>{
+    if(change(()=>{s.log.splice(s.log.indexOf(p),1);if(isLast&&Array.isArray(p.cyc))s.cur=p.cyc.concat(s.cur).sort()}))$('#st').textContent=`${s.name} 결제를 지웠어요 · `+$('#st').textContent},'삭제')};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-pe]');if(!t)return;const [id,i]=t.dataset.pe.split('|'),s=byId(id);if(s)openPe(s,+i)});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target.closest&&e.target.closest('[data-pe]');if(t)t.click()});
 $('#attDlg').onclick=e=>{if(e.target.id==='attDlg')$('#attDlg').classList.remove('open')};
 function attRemove(s,d){s.log=s.log.filter(l=>!(l.t==='a'&&l.d===d));const i=s.cur.lastIndexOf(d);if(i>-1)s.cur.splice(i,1);
   s.log.forEach(l=>{if(l.t==='p'&&Array.isArray(l.cyc))l.cyc=l.cyc.filter(x=>x!==d)})}
