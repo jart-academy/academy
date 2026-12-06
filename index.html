@@ -869,7 +869,7 @@ async function doPrint({html,title,file,msg,live}){
 $('#gPrint').onclick=()=>{const {f,t}=regData();doPrint({html:printHtml,title:'출석부 '+f+'~'+t,file:`출석부_${f}_${t}.html`,msg:'#gMsg'})};
 
 /* 주간 시간표 인쇄 (A4 가로) */
-const WCSS=`.pwh{font:700 19px/1.3 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;margin:0 0 2px;color:#000}
+const WCSS=`.pwh{font:700 17px/1.3 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;margin:0 0 4px;color:#000}.pwh small{font-size:12px;font-weight:400;color:#444;margin-left:8px}
 .pws{font:11px/1.4 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#444;margin:0 0 6px}
 .pwk{width:100%;border-collapse:collapse;table-layout:fixed;font:11px/1.3 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#000}
 .pwk th,.pwk td{border:1px solid #888;padding:3px;vertical-align:top;text-align:left}
@@ -882,7 +882,7 @@ const WCSS=`.pwh{font:700 19px/1.3 "Malgun Gothic","Apple SD Gothic Neo","Noto S
 .pc i{font-style:normal;font-weight:700;font-size:9px;border:1px solid #e08a00;color:#a65c00;padding:0 2px;margin-left:3px;border-radius:3px}
 .pc.pa{color:#777;background:#f2f2f2}.pc.pa span{text-decoration:line-through}.pc.pa small{margin-left:3px}
 .pc.pt{border:1px dashed #5b3fe0}
-#pw{padding:1px 2px;margin:0}`;
+#pw{padding:0 1px;margin:0}`;
 function weekPrintBody(day){
   const ds=weekDates(day);let rows='';
   for(let hr=9;hr<=20;hr++){
@@ -890,16 +890,21 @@ function weekPrintBody(day){
       `<span class="pc${e.ab?' pa':''}${e.tmp?' pt':''}${e.s.eg?' pe':''}"><span><b>${e.tmp?'☆':''}${t12(e.t)}</b>${esc(e.s.name)}</span>${e.s.eg?'<i>E</i>':''}${e.ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`).join('')+'</td>').join('')+'</tr>';
   }
   const n=ds.reduce((a,d,i)=>{for(let hr=0;hr<24;hr++)a+=weekCell(d,ORDER[i],hr).filter(e=>!e.ab).length;return a},0);
-  return `<h1 class="pwh">주간 시간표</h1><div class="pws">${wkLabel(ds)} · 수업 ${n}회 · ☆ 임시·일정 변경 · E 일렉기타 · 회색 취소선 결석 · 출력일 ${today().replace(/-/g,'.')}</div>
+  const inner=`<h1 class="pwh">주간 시간표<small>${wkLabel(ds)} · 수업 ${n}회</small></h1>
 <table class="pwk"><thead><tr><th class="h">시간</th>${ORDER.map((w,i)=>`<th>${WD[w]} ${fmt(ds[i]).split('(')[0]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+  /* A4 가로 한 장에 들어가도록: 인쇄 폭으로 미리 재서 넘치면 축소 */
+  const W=1080,H=700,m=document.createElement('div');
+  m.style.cssText=`position:absolute;left:-99999px;top:0;width:${W}px;visibility:hidden`;m.innerHTML=`<style>${WCSS}</style>${inner}`;document.body.append(m);
+  const h=m.scrollHeight;m.remove();const sc=h>H?Math.max(.3,Math.floor(H/h*1000)/1000):1;
+  return sc<1?`<div class="pwf" style="zoom:${sc};width:${Math.floor(W/sc)}px">${inner}</div>`:inner;
 }
 function weekPrintHtml(auto){const ds=weekDates($('#day').value||today());
   return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>주간 시간표 ${ds[0]} ~ ${ds[6]}</title>
-<style>@page{size:A4 landscape;margin:8mm}body{margin:0;padding:6px;background:#fff}${WCSS}</style></head><body>${weekPrintBody($('#day').value||today())}
+<style>@page{size:A4 landscape;margin:5mm}body{margin:0;padding:0;background:#fff}${WCSS}</style></head><body>${weekPrintBody($('#day').value||today())}
 ${auto?'<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script>':''}</body></html>`}
 $('#wPrint').onclick=()=>{const ds=weekDates($('#day').value||today());
   doPrint({html:weekPrintHtml,title:'주간 시간표 '+ds[0]+'~'+ds[6],file:`주간시간표_${ds[0]}_${ds[6]}.html`,msg:'#wMsg',
-    live:{css:'@page{size:A4 landscape;margin:8mm}'+WCSS,body:weekPrintBody($('#day').value||today())}})};
+    live:{css:'@page{size:A4 landscape;margin:5mm}'+WCSS,body:weekPrintBody($('#day').value||today())}})};
 
 function renderRev(){
   const [y,m]=rMonth.split('-').map(Number);$('#mLbl').textContent=y+'년 '+m+'월';
