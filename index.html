@@ -638,6 +638,8 @@ function tenure(s){const j=joinOf(s);if(!j)return null;
   const endYM=s.end&&s.end<today()?s.end.slice(0,7):curYM(),n=Math.max(1,ymDiff(j,endYM)+1);
   return {j,n,txt:(s.end&&s.end<today()?'수강 기간 ':'수강 ')+(s.joined?'약 ':'')+durTxt(n)+(s.end&&s.end<today()?'':' 차'),range:`${j.replace('-','.')} ~ ${s.end?s.end.slice(0,7).replace('-','.'):'현재'}`}}
 const absOf=(s,d)=>s.abs.find(a=>a.d===d);
+/* 정규 수업이 빠지는지: 결석은 그날 출석이 없을 때만, 일정 변경은 출석이 있어도(옮긴 수업의 출석) 항상 */
+const absX=(s,d)=>{const a=absOf(s,d);return a&&(a.r==='일정 변경'||!attended(s,d))?a:null};
 /* 일렉기타: 학생 전체(s.eg) 또는 수업 시간별(sched[].eg) */
 const egAny=s=>!!(s.eg||s.sched.some(x=>x.eg));
 function egAt(s,d,t){if(s.eg)return true;const w=parse(d).getDay();return schedAt(s,d).some(x=>x.w===w&&x.t===t&&x.eg)}
@@ -663,7 +665,7 @@ function recEnts(day){const w=parse(day).getDay(),out=[];
     const t=[...sc].sort((a,b)=>((a.w+6)%7)-((b.w+6)%7)||a.t.localeCompare(b.t))[0].t;out.push({s,t,tmp:null,rec:true,eg:sesEg(s,day)})});return out}
 function dayEntries(day){
   const w=parse(day).getDay(),out=[];
-  S.students.forEach(s=>{if(shown(s,day))schedAt(s,day).forEach(x=>{if(x.w===w)out.push({s,t:x.t,tmp:null,ab:absOf(s,day),eg:!!(s.eg||x.eg)})})});
+  S.students.forEach(s=>{if(shown(s,day))schedAt(s,day).forEach(x=>{if(x.w===w)out.push({s,t:x.t,tmp:null,ab:absX(s,day),eg:!!(s.eg||x.eg)})})});
   S.extra.forEach(x=>{const s=byId(x.sid);if(s&&x.d===day)out.push({s,t:x.t,tmp:x.id,from:x.from,eg:egOfExtra(s,x)})});
   out.push(...recEnts(day));
   return out.sort(entSort);
@@ -740,7 +742,7 @@ function renderDay(day,ents){
   let nowIdx=nowT?groups.findIndex((g,i)=>g.t<=nowT&&(!groups[i+1]||groups[i+1].t>nowT)):-1;
   let h=groups.map((g,i)=>`<div class="slot${i===nowIdx?' now':''}"><div class="tm">${t12(g.t)}</div><div class="ppl">${g.items.map(e=>{
     const s=e.s,on=attended(s,day);
-    if(e.ab&&!on)return `<div class="row abs${e.eg?' eg':''}"><div>
+    if(e.ab&&(!on||e.ab.r==='일정 변경'))return `<div class="row abs${e.eg?' eg':''}"><div>
       <div class="nm"><b>${esc(s.name)}</b> ${egTagE(e)} <span class="tag ab">${e.ab.r==='일정 변경'?'일정 변경':'결석'}</span></div>
       <div class="note">${esc(absTxt(e.ab))}</div>${miniDots(s)}</div>
       <div class="acts"><button data-a="unabs" data-id="${s.id}" data-d="${day}">${e.ab.r==='일정 변경'?'변경 취소':'결석 취소'}</button></div></div>`;
@@ -766,7 +768,7 @@ function t12(t){const h=+t.slice(0,2);return (h>12?h-12:h)+t.slice(2)}
 /* 오늘 이후 다음 수업 (결석·일정 변경 반영) */
 function nextClass(s){const now=new Date(),nowT=pad(now.getHours())+':'+pad(now.getMinutes()),td=today();
   for(let i=0;i<28;i++){const d=addDaysY(td,i),w=parse(d).getDay(),ts=[];
-    if(active(s,d)&&!(absOf(s,d)&&!attended(s,d)))schedAt(s,d).forEach(x=>{if(x.w===w)ts.push(x.t)});
+    if(active(s,d)&&!absX(s,d))schedAt(s,d).forEach(x=>{if(x.w===w)ts.push(x.t)});
     S.extra.forEach(x=>{if(x.sid===s.id&&x.d===d)ts.push(x.t)});
     ts.sort();const t=ts.find(t=>i>0||(t>=nowT&&!attended(s,d)));if(t)return {d,t}}
   return null}
@@ -776,7 +778,7 @@ function weekDates(day){const base=parse(day),mon=new Date(base);mon.setDate(bas
 function weekCell(d,w,hr){const c=[];S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w===w&&+x.t.slice(0,2)===hr)c.push({s,t:x.t,ab:absOf(s,d),eg:!!(s.eg||x.eg)})})});
   S.extra.forEach(x=>{const s=byId(x.sid);if(s&&x.d===d&&+x.t.slice(0,2)===hr)c.push({s,t:x.t,tmp:1,from:x.from,eg:egOfExtra(s,x)})});
   recEnts(d).forEach(e=>{if(+e.t.slice(0,2)===hr)c.push({...e,tmp:1})});
-  return c.sort(entSort).map(e=>({...e,ab:e.ab&&!attended(e.s,d)?e.ab:null}))}
+  return c.sort(entSort).map(e=>({...e,ab:e.ab&&!e.tmp?absX(e.s,d):null}))}
 /* 주간 시간표 줄: 10시~8시. 토요일은 한 칸씩 아래로(9시 수업이 10시 줄에), 다른 요일의 9시 수업은 10시 줄에 함께 */
 const WK_FROM=10,WK_TO=20;
 function weekSlot(d,w,hr){const hs=w===6?(hr===WK_TO?[hr-1,hr]:[hr-1]):(hr===WK_FROM?[hr-1,hr]:[hr]);return hs.flatMap(h=>weekCell(d,w,h))}
@@ -1119,7 +1121,7 @@ $('#eOk').onclick=()=>{const s=byId(endS);if(!s)return;const d=$('#eD').value||t
 function weekSessions(mon){
   const out=[];let nAb=0;
   for(let i=0;i<7;i++){const dt=parse(mon);dt.setDate(dt.getDate()+i);const d=ymd(dt),w=dt.getDay();
-    S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w!==w)return;if(absOf(s,d)&&!attended(s,d)){nAb++;return}out.push({s,k:'R|'+s.id+'|'+w+'|'+x.t,w,t:x.t,tmp:false,d})})});
+    S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w!==w)return;if(absX(s,d)){nAb++;return}out.push({s,k:'R|'+s.id+'|'+w+'|'+x.t,w,t:x.t,tmp:false,d})})});
     S.extra.forEach(x=>{const s=byId(x.sid);if(s&&x.d===d)out.push({s,k:'T|'+s.id+'|'+w+'|'+x.t,w,t:x.t,tmp:true,d,from:x.from})});
   }
   out.nAb=nAb;return out;
