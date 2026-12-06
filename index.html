@@ -592,7 +592,7 @@ const METHODS=['현금','김포페이','카드','결제선생'];
 const PLAN={4:'월 4회 · 주1회',8:'월 8회 · 주2회',12:'총 12회 · 3개월 선결제'};
 const won=n=>(Math.round(+n||0)).toLocaleString('ko-KR')+'원';
 const num=v=>+(String(v||'').replace(/[^0-9]/g,''))||0;
-const payAmt=s=>(s.fee||0)*(s.plan===12?3:1);
+const payAmt=s=>s.fee||0;  /* 12회(3개월 선결제)는 수강료 칸이 3개월 총액 */
 let rMonth=today().slice(0,7);
 const APP=window.AndroidApp||null;
 /* 지인용 웹 주소(GitHub Pages)에서는 구글 계정(Firebase)으로 PC·폰 연동 */
@@ -776,7 +776,7 @@ function renderAll(day){
     const endTag=s.end?`<span class="tag r" style="background:var(--mute)">수강 종료 ${fmt(s.end).split('(')[0]}${ended(s)?'':' 예정'}</span>`:'';
     return `<div class="row${due(s)&&!ended(s)?' due':''}${on?' on':''}${ended(s)?' ended':''}">
       <div><div class="nm">${esc(s.name)} <span class="tag">${PLAN[s.plan]||s.plan+'회'}</span> ${egTag(s)} ${endTag||tagOf(s)}</div>
-      <div class="note">${(()=>{const t=tenure(s);return t?`<span class="dur">${t.txt}</span> (${t.range}) · `:''})()}월 수강료 ${s.fee?won(s.fee):'미입력'} · ${esc(schedText(s)||'정규 시간 없음')}${s.note?' · '+esc(s.note):''}</div>
+      <div class="note">${(()=>{const t=tenure(s);return t?`<span class="dur">${t.txt}</span> (${t.range}) · `:''})()}${s.plan===12?'3개월 수강료':'월 수강료'} ${s.fee?won(s.fee):'미입력'} · ${esc(schedText(s)||'정규 시간 없음')}${s.note?' · '+esc(s.note):''}</div>
       <div class="note">출석률 이번 주 ${rateTxt(rateOf(s,...weekRange(today())))} · 이번 달 ${rateTxt(rateOf(s,today().slice(0,8)+'01',today().slice(0,8)+'31'))}</div>
       <div class="dots" aria-label="${n}/${s.plan}회">${dots}</div></div>
       ${actBtns(s,day,`<button data-a="more" data-id="${s.id}" aria-expanded="${open.has(s.id)}">${open.has(s.id)?'닫기':'기록 조회'}</button>`)}${more}</div>`;
@@ -1186,12 +1186,12 @@ $('#addSlot').onclick=()=>{const last=[...document.querySelectorAll('#slots .sro
   slotRow(last?{w:+last.querySelector('.sw').value,t:last.querySelector('.stt').value}:undefined)};
 function resetForm(){$('#shWhenBox').hidden=true;delete $('#add').dataset.edit;$('#add').reset();feeSet(null);$('#nJoinT').textContent='';$('#slots').innerHTML='';
   $('#xAtt').innerHTML='';$('#xPrev').textContent='';$('#past').open=false;$('#pastSum').textContent='기존 수강생이면: 최근 결제와 이번 회차 수업 날짜 입력';
-  $('#fTitle').textContent='학생 추가';$('#fSave').textContent='추가';$('#fCancel').hidden=true}
+  feeLbl();$('#fTitle').textContent='학생 추가';$('#fSave').textContent='추가';$('#fCancel').hidden=true}
 let shWhen='all';
 function shWhenSet(v){shWhen=v;$('#shWhen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
 $('#shWhen').onclick=e=>{const b=e.target.closest('[data-v]');if(b)shWhenSet(b.dataset.v)};
 function startEdit(s){
-  resetForm();$('#shWhenBox').hidden=false;shWhenSet(startOf(s)&&startOf(s)<weekRange(today())[0]&&s.log.some(l=>l.t==='a'&&l.d<weekRange(today())[0])?'week':'all');$('#nName').value=s.name;$('#nPlan').value=s.plan;$('#nNote').value=s.note||'';$('#nTel').value=s.tel||'';feeSet(s.fee||null);$('#nEg').checked=!!s.eg;$('#nAdult').checked=!!s.adult;$('#nJoin').value=s.joined||'';joinUpd('ym');
+  resetForm();$('#shWhenBox').hidden=false;shWhenSet(startOf(s)&&startOf(s)<weekRange(today())[0]&&s.log.some(l=>l.t==='a'&&l.d<weekRange(today())[0])?'week':'all');$('#nName').value=s.name;$('#nPlan').value=s.plan;feeLbl();$('#nNote').value=s.note||'';$('#nTel').value=s.tel||'';feeSet(s.fee||null);$('#nEg').checked=!!s.eg;$('#nAdult').checked=!!s.adult;$('#nJoin').value=s.joined||'';joinUpd('ym');
   s.sched.forEach(x=>slotRow(x));$('#add').dataset.edit=s.id;
   $('#pastSum').textContent=`이전 기록 추가 (지금 ${s.cur.length}/${s.plan}회 · 필요할 때만)`;
   $('#fTitle').textContent=s.name+' 정보·시간표 수정';$('#fSave').textContent='수정 저장';$('#fCancel').hidden=false;
@@ -1218,7 +1218,7 @@ function xUpd(){
 }
 $('#past').addEventListener('toggle',()=>{if($('#past').open&&!$('#xAtt').children.length&&!$('#add').dataset.edit){xRow();xRow()}});
 $('#xAdd').onclick=()=>{xRow('');const ins=document.querySelectorAll('#xAtt .xd');ins[ins.length-1].focus()};
-$('#xPd').onchange=()=>{if(!$('#xPa').value){const f=num($('#nFee').value)*(+$('#nPlan').value===12?3:1);if(f)$('#xPa').value=f.toLocaleString('ko-KR')}xUpd()};
+$('#xPd').onchange=()=>{if(!$('#xPa').value){const f=num($('#nFee').value);if(f)$('#xPa').value=f.toLocaleString('ko-KR')}xUpd()};
 $('#xPa').oninput=()=>{const n=num($('#xPa').value);$('#xPa').value=n?n.toLocaleString('ko-KR'):''};
 $('#nPlan').addEventListener('change',xUpd);
 function joinUpd(src){
@@ -1236,8 +1236,13 @@ function feeSet(v,direct){
   $('#nFee').value=v?v.toLocaleString('ko-KR'):'';$('#nFee').hidden=feeMode!=='d';
   $('#feeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fee===''?feeMode==='d':+b.dataset.fee===feeMode));
 }
+const planFor=n=>!n?null:n<200000?'4':n<300000?'8':'12';
+function planAuto(n){const pl=planFor(n);if(pl&&$('#nPlan').value!==pl){$('#nPlan').value=pl;$('#nPlan').dispatchEvent(new Event('change'))}}
+function feeLbl(){$('#feeL').textContent=$('#nPlan').value==='12'?'3개월 수강료 (총액)':'월 수강료'}
+$('#nPlan').addEventListener('change',feeLbl);
+$('#nFee').addEventListener('input',()=>planAuto(num($('#nFee').value)));
 $('#feeSeg').onclick=e=>{const b=e.target.closest('[data-fee]');if(!b)return;
-  if(b.dataset.fee){feeSet(+b.dataset.fee);const pl={130000:'4',250000:'8'}[+b.dataset.fee];if(pl&&$('#nPlan').value!==pl){$('#nPlan').value=pl;$('#nPlan').dispatchEvent(new Event('change'))}}else{const cur=num($('#nFee').value);feeSet(FEES.includes(cur)?null:cur||null,true);$('#nFee').focus()}};
+  if(b.dataset.fee){feeSet(+b.dataset.fee);planAuto(+b.dataset.fee)}else{const cur=num($('#nFee').value);feeSet(FEES.includes(cur)?null:cur||null,true);$('#nFee').focus()}};
 feeSet(null);
 $('#fCancel').onclick=resetForm;
 $('#nFee').oninput=()=>{const n=num($('#nFee').value);$('#nFee').value=n?n.toLocaleString('ko-KR'):''};
