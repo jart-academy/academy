@@ -182,12 +182,13 @@ table.t{width:100%;border-collapse:collapse}
 .chkl input{min-height:0;width:20px;height:20px;accent-color:var(--blue)}
 .nmrow{display:flex;gap:12px;align-items:center}.nmrow>input{flex:1;min-width:0}.nmrow .chkl{flex:none;white-space:nowrap;min-height:0}
 table.reg{width:100%;border-collapse:collapse;font-size:15px}
-table.xls{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;min-width:100%}
-.xls th,.xls td{border:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+table.xls{border-collapse:collapse;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums}
+.xls th,.xls td{border:1px solid var(--line);padding:5px 4px;text-align:center;white-space:nowrap}.xls .xh{font-weight:400;font-size:11.5px;color:var(--mute)}
+.xls td.gb{border-left:3px solid var(--ink)}.xls td.xd i{font-style:normal;color:var(--blue);font-weight:700;margin-right:1px;font-size:.9em}.xls td.xd{overflow:hidden;text-overflow:clip}
 .xls th{background:var(--blueBg);color:var(--ink);font-weight:600;font-size:13px}
 .xls td.xn{font-weight:700;text-align:left;background:var(--card);position:sticky;left:0;z-index:1}
-.xls td.xd{min-width:3.4em;height:36px}.xls td.xp{height:28px}
-.xls td.xp{text-align:left;font-size:12.5px;color:var(--mute);padding-top:4px;padding-bottom:4px}
+.xls td.xd{height:32px;font-size:13px;padding-left:1px;padding-right:1px}.xls th{white-space:normal}.xls td.xp{height:28px}
+.xls td.xp{text-align:left;font-size:12px;color:var(--mute);padding-top:3px;padding-bottom:3px;white-space:normal;min-width:0}
 .xls td.xp.xe{color:var(--mute);opacity:.6}
 .xls tr.xb td{border-bottom:2px solid var(--line)}
 .xls td.xc{font-weight:700;color:var(--blue)}.xls td.xc small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
@@ -443,7 +444,7 @@ header h1{padding-right:56px}
       <label>시작일<input type="date" id="gFrom"></label>
       <label>종료일<input type="date" id="gTo"></label>
       <div class="seg" role="group" aria-label="기간 빠른 선택" id="gPre">
-        <button data-p="this">이번 달</button><button data-p="last">지난 달</button><button data-p="3m">최근 3개월</button>
+        <button data-p="all">전체</button><button data-p="this">이번 달</button><button data-p="last">지난 달</button><button data-p="3m">최근 3개월</button>
       </div>
     </div>
     <div class="regbar">
@@ -814,13 +815,16 @@ function histHtml(s){
 
 /* 출석부 */
 function monthRange(off){const t=new Date();const a=new Date(t.getFullYear(),t.getMonth()+off,1),b=new Date(t.getFullYear(),t.getMonth()+off+1,0);return [ymd(a),ymd(b)]}
-{const [a,b]=monthRange(0);$('#gFrom').value=a;$('#gTo').value=b}
+function allRange(){let a=today();S.students.forEach(s=>{const d=startOf(s);if(d&&d<a)a=d;s.log.forEach(l=>{if(l.d<a)a=l.d})});return [a,today()]}
+let gAll=true;{const [a,b]=monthRange(0);$('#gFrom').value=a;$('#gTo').value=b}
 $('#gPre').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;let r;
+  gAll=b.dataset.p==='all';if(gAll)r=allRange();
   if(b.dataset.p==='this')r=monthRange(0);if(b.dataset.p==='last')r=monthRange(-1);
   if(b.dataset.p==='3m'){r=[monthRange(-2)[0],monthRange(0)[1]]}
   $('#gFrom').value=r[0];$('#gTo').value=r[1];renderReg()};
-['#gFrom','#gTo','#gOnly'].forEach(k=>$(k).onchange=renderReg);$('#gQ').oninput=renderReg;
+['#gFrom','#gTo'].forEach(k=>$(k).addEventListener('change',()=>{gAll=false}));['#gFrom','#gTo','#gOnly'].forEach(k=>$(k).onchange=renderReg);$('#gQ').oninput=renderReg;
 function regData(){
+  if(gAll){const [a,b]=allRange();$('#gFrom').value=a;$('#gTo').value=b}
   let f=$('#gFrom').value||today(),t=$('#gTo').value||today();if(f>t)[f,t]=[t,f];
   const q=$('#gQ').value.trim(),only=$('#gOnly').checked,inR=d=>d>=f&&d<=t;
   const rows=S.students.filter(s=>!q||s.name.includes(q)).map(s=>({s,
@@ -838,19 +842,42 @@ function regSummary(rows){
   const by=METHODS.map(k=>({k,v:ps.filter(p=>p.m===k).reduce((a,p)=>a+(+p.a||0),0)})).filter(x=>x.v);
   return `학생 ${rows.length}명 · 총 출석 ${att}회${rp==null?'':` · 출석률 ${rp}% (${rr.got}/${rr.n}회)`} · 결제 ${ps.length}건 합계 <b>${won(sum)}</b>${by.length?' ('+by.map(x=>x.k+' '+won(x.v)).join(', ')+')':''}`;
 }
-/* 출석부: 엑셀처럼 칸 표. 윗줄 = 출석 날짜(한 칸에 하나), 아랫줄 = 결제(그 결제 뒤 첫 수업 칸 아래에서 시작) */
+/* 출석부: 엑셀처럼 칸 표. 윗줄 = 출석 날짜, 아랫줄 = 그 회차의 결제 */
+/* 결제 회차 묶음: 결제 기록의 cyc(끝난 회차) + 지금 회차(cur), 나머지 옛 기록은 결제 단위로 묶음 */
+function cycGroups(s){
+  const att=s.log.filter(l=>l.t==='a').map(l=>l.d).sort(),has=new Set(att),used=new Set(),gs=[];
+  s.log.filter(l=>l.t==='p'&&Array.isArray(l.cyc)&&l.cyc.length).forEach(p=>{const g=p.cyc.filter(d=>has.has(d)&&!used.has(d)).sort();g.forEach(d=>used.add(d));if(g.length)gs.push({ds:g,pay:p})});
+  const cur=s.cur.filter(d=>has.has(d)&&!used.has(d)).sort();cur.forEach(d=>used.add(d));if(cur.length)gs.push({ds:cur,cur:1});
+  const rest=att.filter(d=>!used.has(d)),n=s.plan||4;
+  for(let e=rest.length;e>0;e-=n)gs.push({ds:rest.slice(Math.max(0,e-n),e)});
+  gs.sort((a,b)=>a.ds[0].localeCompare(b.ds[0]));
+  const j=joinOf(s),off=j&&gs.length?Math.max(0,ymDiff(j,gs[0].ds[0].slice(0,7))):0;gs.forEach((g,i)=>g.no=off+i+1);
+  /* 결제를 회차에 붙이기: 끝낸 회차 다음 회차 / 기록이 없으면 날짜가 가장 가까운 회차 */
+  s.log.filter(l=>l.t==='p').forEach(p=>{let k=-1;const ci=gs.findIndex(g=>g.pay===p);
+    if(ci>=0)k=ci+1;else if(gs.length){let best=1e18;gs.forEach((g,i)=>{const dd=Math.abs(parse(g.ds[0])-parse(p.d));if(dd<best){best=dd;k=i}})}
+    if(k<0)k=0;(gs.pays=gs.pays||{})[k]=(gs.pays[k]||[]).concat(p)});
+  return gs;
+}
+const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕㉖㉗㉘㉙㉚㉛㉜㉝㉞㉟㊱㊲㊳㊴㊵㊶㊷㊸㊹㊺㊻㊼㊽㊾㊿';
+const circ=n=>n>=1&&n<=50?[...CIRC][n-1]:`(${n})`;
 const md=d=>`${+d.slice(5,7)}/${+d.slice(8)}`;
 function regTable(rows){
   if(!rows.length)return '<div class="empty">이 기간에 표시할 학생이 없어요.</div>';
-  const lay=rows.map(r=>{const an={};r.pays.forEach(p=>{let k=r.att.findIndex(d=>d>=p.d);if(k<0)k=r.att.length;(an[k]=an[k]||[]).push(p)});
-    const ks=Object.keys(an).map(Number).sort((a,b)=>a-b);return {r,an,ks,need:Math.max(r.att.length,ks.length?ks[ks.length-1]+1:0)}});
-  const N=Math.max(6,...lay.map(x=>x.need));
+  const inR=rows.f?d=>d>=rows.f&&d<=rows.t:()=>true;
+  const lay=rows.map(r=>{const all=cycGroups(r.s),P=all.pays||{};
+    const gs=[];all.forEach((g,i)=>{const ds=g.ds.filter(d=>r.att.includes(d)),ps=(P[i]||[]).filter(p=>r.pays.includes(p));if(ds.length||ps.length)gs.push({no:g.no,ds,ps})});
+    return {r,gs,need:gs.reduce((a,g)=>a+Math.max(1,g.ds.length),0)}});
+  const N=Math.max(8,...lay.map(x=>x.need));
   const pt=p=>`${md(p.d)} ${esc(p.m||'')}${p.a!=null?' '+won(p.a):''}`.replace(/\s+/g,' ');
-  return `<table class="xls"><thead><tr><th class="xn">이름</th><th colspan="${N}">출석 일자</th><th class="xc">일수</th></tr></thead>${lay.map(({r,an,ks})=>{
-    const p=pct(r.rate);
-    let top='';for(let k=0;k<N;k++)top+=`<td class="xd">${r.att[k]?md(r.att[k]):''}</td>`;
-    let bot='';if(!ks.length)bot=`<td class="xp xe" colspan="${N}">결제 없음</td>`;
-    else{if(ks[0]>0)bot+=`<td class="xp" colspan="${ks[0]}"></td>`;ks.forEach((k,i)=>{const e=i+1<ks.length?ks[i+1]:N;bot+=`<td class="xp" colspan="${e-k}">${an[k].map(pt).join(' · ')}</td>`})}
+  const cols=`<colgroup><col style="width:5.6em">${'<col style="width:3.7em">'.repeat(N)}<col style="width:3.8em"></colgroup>`;
+  return `<table class="xls" style="width:${(5.6+3.7*N+3.8).toFixed(1)}em">${cols}<thead><tr><th class="xn">이름</th><th colspan="${N}">출석 일자 <span class="xh">(①②… 몇 개월 차 · 굵은 줄 = 결제 회차 바뀜)</span></th><th class="xc">일수</th></tr></thead>${lay.map(({r,gs,need})=>{
+    const p=pct(r.rate);let top='',bot='';
+    const fill=N-need,anyP=gs.some(g=>g.ps.length);
+    gs.forEach((g,gi)=>{const w=Math.max(1,g.ds.length),cls=gi?' gb':'',last=gi===gs.length-1;
+      for(let k=0;k<w;k++)top+=`<td class="xd${k===0?cls:''}">${k===0?`<i>${circ(g.no)}</i>`:''}${g.ds[k]?md(g.ds[k]):''}</td>`;
+      bot+=`<td class="xp${cls}" colspan="${w+(last?fill:0)}">${g.ps.map(pt).join(' · ')}</td>`});
+    if(fill>0)top+=`<td class="xd" colspan="${fill}"></td>`;
+    if(!gs.length)bot+=`<td class="xp xe" colspan="${N}">결제 없음</td>`;
     return `<tbody class="xs"><tr class="xt"><td class="xn" rowspan="2">${esc(r.s.name)}</td>${top}<td class="xc" rowspan="2">${r.att.length}일${p==null?'':`<small>${p}%</small>`}</td></tr><tr class="xb">${bot}</tr></tbody>`}).join('')}</table>`;
 }
 function renderReg(){
@@ -867,8 +894,8 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;bord
 td{padding:6px 4px 2px;vertical-align:top}tr.m td{border-top:1px solid #999}tr.m,tr.p{page-break-inside:avoid;break-inside:avoid}
 td.nm2{font-weight:700;white-space:nowrap;width:6.5em}td.cnt{text-align:right;white-space:nowrap;width:3.5em;font-weight:700}
 .ds{display:flex;flex-wrap:wrap;gap:2px 9px}.ds span{white-space:nowrap}tr.p td{padding:0 4px 6px;font-size:12px;color:#333}tr.p b{font-weight:700}
-table.xls{width:100%;border-collapse:collapse;font-size:11px}.xls th,.xls td{border:1px solid #777;padding:3px 4px;text-align:center;white-space:nowrap;vertical-align:middle}
-.xls th{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact;border-bottom:1px solid #777}.xls td.xn{font-weight:700;text-align:left}.xls td.xd{height:1.9em}.xls td.xp{height:1.7em}
+table.xls{border-collapse:collapse;table-layout:fixed;font-size:11px}.xls th,.xls td{border:1px solid #777;padding:3px 4px;text-align:center;white-space:nowrap;vertical-align:middle}
+.xls th{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact;border-bottom:1px solid #777}.xls td.xn{font-weight:700;text-align:left}.xls td.gb{border-left:2.5px solid #000}.xls td.xd i{font-style:normal;font-weight:700;margin-right:1px}.xls .xh{font-weight:400;font-size:9px}.xls th,.xls td{padding:2px}.xls td.xd{height:1.9em}.xls td.xp{height:1.7em}
 .xls td.xp{text-align:left;font-size:10px;color:#333;white-space:normal}.xls td.xp.xe{color:#999}.xls tbody.xs{break-inside:avoid;page-break-inside:avoid}
 .xls td.xc{font-weight:700}.xls td.xc small{display:block;font-weight:400;font-size:9px}
 .regsum{margin-top:12px;border-top:2px solid #000;padding-top:8px}.empty{padding:20px;text-align:center}`;
