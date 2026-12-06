@@ -35,6 +35,8 @@ header .wrap{position:relative}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(84px,1fr));gap:10px}
 .sum small{display:block;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;min-height:1.2em}
 .statg{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.incset{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}.incset input{width:5.5em;min-height:36px;text-align:right}
+#iStu td.n,#iStu th.n{text-align:right}#iStu tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .statg>div{padding:16px 18px}.statg b{font-size:30px}
 .sum .updown b{display:flex;gap:4px 14px;flex-wrap:wrap}.updown .up{color:var(--blue)}.updown .dn{color:var(--red)}
 .chg td.sg{font-weight:700;width:2.5em}.chg tr.up td.sg{color:var(--blue)}.chg tr.dn td.sg{color:var(--red)}
@@ -395,7 +397,7 @@ header h1{padding-right:56px}
       <button id="tdy">오늘</button>
     </div>
     <div class="seg" role="group" aria-label="보기 전환" id="views">
-      <button data-v="day" aria-pressed="true">하루 시간표</button><button data-v="week" aria-pressed="false">주간 시간표</button><button data-v="pay" aria-pressed="false">결제 임박<span class="cnt" id="payCnt" hidden></span></button><button data-v="all" aria-pressed="false">전체 학생</button><button data-v="reg" aria-pressed="false">출석부</button><button data-v="rev" aria-pressed="false">매출</button><button data-v="stat" aria-pressed="false">통계</button>
+      <button data-v="day" aria-pressed="true">하루 시간표</button><button data-v="week" aria-pressed="false">주간 시간표</button><button data-v="pay" aria-pressed="false">결제 임박<span class="cnt" id="payCnt" hidden></span></button><button data-v="all" aria-pressed="false">전체 학생</button><button data-v="reg" aria-pressed="false">출석부</button><button data-v="rev" aria-pressed="false">매출</button><button data-v="stat" aria-pressed="false">통계</button><button data-v="inc" aria-pressed="false" id="incTab" hidden>수익</button>
     </div>
   </div>
 
@@ -481,6 +483,17 @@ header h1{padding-right:56px}
     <div class="scroll" id="kChg" style="background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:6px 14px;margin-bottom:22px"></div>
     <h2 class="s">학생별 출석률</h2>
     <div class="scroll" id="kStu" style="background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:6px 14px"></div>
+  </section>
+
+  <section id="vInc" hidden>
+    <h2 class="s" id="iTitle"></h2>
+    <div class="sum statg">
+      <div>실제 수익 (출석 기준)<b id="iAct">0원</b><small id="iActN"></small></div>
+      <div>이번 주 예상 수익<b id="iExp">0원</b><small id="iExpN"></small></div>
+    </div>
+    <h2 class="s">학생별 수익</h2>
+    <div class="scroll" id="iStu" style="background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:6px 14px;margin-bottom:16px"></div>
+    <div class="incset"><span class="note">계산 기준: 회당 수강료(수강료 ÷ 회차) ×</span><input id="iRate" inputmode="numeric" aria-label="수익 비율"><span class="note">% · 일렉기타 수업은 회당</span><input id="iCut" inputmode="numeric" aria-label="일렉기타 차감액"><span class="note">원 차감</span><button class="dbtn" id="iSave">기준 저장</button></div>
   </section>
 
   <section style="margin-top:36px" id="formSec">
@@ -698,7 +711,7 @@ function render(){
   const payBtn=s=>`<button class="dbtn dpay" data-a="pay" data-id="${s.id}">결제 완료</button>`;
   $('#alert').innerHTML=(over.length?`<div class="alert over" role="status"><h2>결제 회차가 지난 학생 ${over.length}명</h2><p class="note">결제 회차가 끝났는데 결제 없이 수업을 더 들었어요.</p><ul>${over.sort((a,b)=>(b.cur.length-b.plan)-(a.cur.length-a.plan)).map(s=>`<li><b>${esc(s.name)}</b> — ${s.plan}회 완료 후 <b class="ov">${s.cur.length-s.plan}회 더 수업</b> · 결제 회차 ${fmt(s.cur[s.plan-1])} · 마지막 수업 ${lastBtn(s)} ${payBtn(s)}<span class="sendb"><button class="dbtn snd" data-msg="m|${s.id}" title="${s.tel?esc(s.tel):'보호자 번호 없음 · 받는 사람을 직접 골라요'}">문자</button><button class="dbtn snd" data-msg="c|${s.id}">복사</button></span></li>`).join('')}</ul></div>`:'')
     +(just.length?`<div class="alert" role="status"><h2>결제 회차가 된 학생 ${just.length}명</h2><ul>${just.map(s=>`<li><b>${esc(s.name)}</b> — ${s.plan}회 수업 완료 · 마지막 수업 ${lastBtn(s)} ${payBtn(s)}</li>`).join('')}</ul></div>`:'');
-  ['day','week','pay','all','reg','rev','stat'].forEach(v=>$('#v'+v[0].toUpperCase()+v.slice(1)).hidden=v!==view);
+  ['day','week','pay','all','reg','rev','stat','inc'].forEach(v=>$('#v'+v[0].toUpperCase()+v.slice(1)).hidden=v!==view);
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   if(view==='day')renderDay(day,ents);
   if(view==='week')renderWeek(day);
@@ -706,6 +719,7 @@ function render(){
   if(view==='rev')renderRev();
   if(view==='reg')renderReg();
   if(view==='stat')renderStat();
+  $('#incTab').hidden=!incCfg();if(view==='inc'){if(incCfg())renderInc();else{view='day';render();return}}
 }
 
 function renderDay(day,ents){
@@ -1412,6 +1426,33 @@ $('#mNo').onclick=()=>$('#msgDlg').classList.remove('open');
 $('#mOk').onclick=()=>{const tpl=$('#mTpl').value.trim(),o={id:'msg',ac:$('#mAc').value.trim(),bank:$('#mBank').value.trim(),holder:$('#mHolder').value.trim()};
   if(tpl&&tpl!==DEF_TPL.trim())o.tpl=tpl;
   if(change(()=>{S.cfg=S.cfg.filter(c=>c.id!=='msg');S.cfg.push(o)})){$('#msgDlg').classList.remove('open');$('#st').textContent='안내 문구를 저장했어요 · '+$('#st').textContent}};
+
+/* ===== 수익 (설정 cfg/profit 이 있는 계정에서만 보임) =====
+   회당 수익 = 회당 수강료(수강료 ÷ 결제 회차, 12회는 3개월 총액 ÷ 12) × 비율 − (일렉기타 수업이면 차감액) */
+const incCfg=()=>S.cfg.find(c=>c.id==='profit')||null;
+const perSes=s=>(s.fee||0)/(s.plan||4);
+function sesProfit(s,eg){const c=incCfg();return Math.max(0,Math.round(perSes(s)*(+c.rate||0)/100)-(eg?(+c.egCut||0):0))}
+function sesEg(s,d){if(s.eg)return true;const w=parse(d).getDay();
+  return schedAt(s,d).some(x=>x.w===w&&x.eg)||S.extra.some(x=>x.sid===s.id&&x.d===d&&egOfExtra(s,x))}
+function renderInc(){
+  const base=$('#day').value||today(),td=today(),[wa,wb]=weekRange(base),isNow=td>=wa&&td<=wb,c=incCfg();
+  $('#iTitle').textContent=(isNow?'이번 주':fmt(wa)+' 주')+` 수익 (${fmt(wa)} ~ ${fmt(wb)})`;
+  const per={};let act=0,nA=0,nE=0;
+  S.students.forEach(s=>s.log.forEach(l=>{if(l.t!=='a'||l.d<wa||l.d>wb)return;const eg=sesEg(s,l.d),v=sesProfit(s,eg);
+    const r=per[s.id]=per[s.id]||{s,n:0,e:0,v:0};r.n++;if(eg)r.e++;r.v+=v;act+=v;eg?nE++:nA++}));
+  /* 예상: 실제 + 오늘 이후 아직 출석 안 한 남은 수업 */
+  let rest=0,nR=0;weekSessions(wa).forEach(e=>{if(e.d<td||attended(e.s,e.d))return;
+    const eg=e.tmp?(e.s.eg||(e.from?egAt(e.s,e.from.d,e.from.t):false)):egAt(e.s,e.d,e.t);rest+=sesProfit(e.s,eg);nR++});
+  $('#iAct').textContent=won(act);$('#iActN').textContent=`출석 ${nA+nE}회 (일반 ${nA}회 · 일렉 ${nE}회)`;
+  $('#iExp').textContent=won(act+rest);$('#iExpN').textContent=isNow?`실제 + 남은 수업 ${nR}회`:td<wa?`예정 수업 ${nR}회 기준`:'지난 주는 실제와 같아요';
+  const rows=Object.values(per).sort((a,b)=>b.v-a.v||a.s.name.localeCompare(b.s.name,'ko'));
+  $('#iStu').innerHTML=rows.length?`<table class="t"><thead><tr><th>학생</th><th class="n">출석</th><th class="n">회당 (일반 / 일렉)</th><th class="n">수익</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.s.name)}</td><td class="n">${r.n}회${r.e?` <span class="note" style="display:inline">(일렉 ${r.e})</span>`:''}</td><td class="n">${won(sesProfit(r.s,false))}${egAny(r.s)?' / '+won(sesProfit(r.s,true)):''}</td><td class="n">${won(r.v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>합계</td><td class="n">${nA+nE}회</td><td></td><td class="n">${won(act)}</td></tr></tfoot></table>`:'<div class="empty" style="box-shadow:none;border:0">이 주에 아직 출석한 수업이 없어요.</div>';
+  if(document.activeElement!==$('#iRate'))$('#iRate').value=c.rate;if(document.activeElement!==$('#iCut'))$('#iCut').value=(+c.egCut||0).toLocaleString('ko-KR');
+}
+$('#iCut').oninput=()=>{const n=num($('#iCut').value);$('#iCut').value=n?n.toLocaleString('ko-KR'):''};
+$('#iSave').onclick=()=>{const rate=+$('#iRate').value,cut=num($('#iCut').value);
+  if(!(rate>0&&rate<=100)){ask('비율 확인','수익 비율은 1~100 사이 숫자로 넣어 주세요.',null);return}
+  change(()=>{S.cfg=S.cfg.filter(c=>c.id!=='profit');S.cfg.push({id:'profit',rate,egCut:cut||0})})};
 
 function load(d){if(d&&Array.isArray(d.students))S=norm(d);render();$('#bk').value=JSON.stringify(S)}
 $('#tt').innerHTML=topts('16:00');
