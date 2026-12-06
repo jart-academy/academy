@@ -965,14 +965,17 @@ const WCSS=`.pwf{font-size:11px;font-family:"Malgun Gothic","Apple SD Gothic Neo
 .pc.pa{color:#777}.pc.pa span{text-decoration:line-through}.pc.pa small{margin-left:.27em}
 .pc.pt b{color:#5b3fe0}
 #pw{padding:0 1px;margin:0}`;
+/* 원래 시간표 상의 한 주 수업 횟수 (결석·변경 반영 전, 정규 일정만) */
+function weekOrig(mon){let a=0,e=0;for(let i=0;i<7;i++){const dt=parse(mon);dt.setDate(dt.getDate()+i);const d=ymd(dt),w=dt.getDay();
+  S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w===w)egAt(s,d,x.t)?e++:a++})})}return {a,e}}
 function weekPrintBody(day){
   const ds=weekDates(day);let rows='';
   for(let hr=WK_FROM;hr<=WK_TO;hr++){
     rows+=`<tr><td class="h">${hr>12?hr-12:hr}시</td>`+ORDER.map((w,i)=>'<td>'+weekSlot(ds[i],w,hr).map(e=>
       `<span class="pc${e.ab?' pa':''}${e.tmp?' pt':''}${e.eg?' pe':''}"><span><b>${e.tmp?'☆':''}${t12(e.t)}</b>${esc(e.s.name)}</span>${e.eg?'<i>E</i>':''}${e.ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`).join('')+'</td>').join('')+'</tr>';
   }
-  let n=0,nE=0;ds.forEach((d,i)=>{for(let hr=0;hr<24;hr++)weekCell(d,ORDER[i],hr).forEach(e=>{if(e.ab)return;n++;if(e.eg)nE++})});
-  const inner=`<h1 class="pwh">주간 시간표 ${wkLabel(ds)}<small>/ 수업 총 ${n}회 (일렉 ${nE}회)</small></h1>
+  const o=weekOrig(ds[0]);
+  const inner=`<h1 class="pwh">주간 시간표 ${wkLabel(ds)}<small>/ 수업 총 ${o.a+o.e}회 (일반 ${o.a}회 | 일렉 ${o.e}회)</small></h1>
 <table class="pwk"><thead><tr><th class="h">시간</th>${ORDER.map((w,i)=>`<th>${WD[w]} ${fmt(ds[i]).split('(')[0]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
   /* A4 가로 한 장에 들어가도록: 인쇄 폭으로 미리 재서 넘치면 축소 */
   /* 확대·축소(zoom) 대신 글자 크기를 줄여서 맞춤 → 인쇄할 때 빈 쪽이 생기지 않음 */
@@ -1455,8 +1458,7 @@ function renderInc(){
     const mv=a.r==='일정 변경';if(mv&&a.mv&&a.mv>=wa&&a.mv<=wb)return;
     const r=per[s.id]=per[s.id]||{s,n:0,e:0,v:0,ab:0,mv:0};if(mv){r.mv++;tMv++}else{r.ab++;tAb++;if(sesEg(s,a.d))aE++}}));
   /* 원래 시간표 상의 총 수업 (결석·변경 반영 전, 정규 일정만) */
-  let oA=0,oE=0;for(let i=0;i<7;i++){const dt=parse(wa);dt.setDate(dt.getDate()+i);const d=ymd(dt),w=dt.getDay();
-    S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w===w)egAt(s,d,x.t)?oE++:oA++})})}
+  const {a:oA,e:oE}=weekOrig(wa);
   const sp=(a,e)=>`<small>(일반 ${a} · 일렉 ${e})</small>`;
   $('#iCnt').innerHTML=`<div>총 수업<b>${oA+oE}회</b>${sp(oA,oE)}</div><div>출석<b>${nA+nE}회</b>${sp(nA,nE)}</div><div>결석<b>${tAb}회</b>${sp(tAb-aE,aE)}</div><div>변경<b>${tMv}회</b><small>다른 주로 옮긴 수업</small></div>`;
   /* 예상: 실제 + 오늘 이후 아직 출석 안 한 남은 수업 */
