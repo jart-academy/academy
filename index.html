@@ -1132,9 +1132,10 @@ function renderStat(){
   rateCard('rW',rateAll(wa,wb));rateCard('rM',rateAll(mA,mB));
   const cur=weekSessions(wa),reg=cur.filter(e=>!e.tmp).length;
   $('#kTot').textContent=cur.length+'회';$('#kTotN').textContent=`정규 ${reg}회 · 임시·변경 ${cur.length-reg}회${cur.nAb?` · 결석 ${cur.nAb}회 제외`:''}`;
-  /* 신규 등록: 수강 시작일이 이 주 · 수업 종료: 마지막 수업일이 이 주. (회) = 주당 정규 수업 회차 */
+  /* 신규 등록: 첫 수업(기록)이 이 주이고 수강 시작 연월이 그보다 이전이 아님 · 수업 종료: 마지막 수업일이 이 주. (회) = 주당 정규 수업 회차 */
   const inW=d=>d&&d>=wa&&d<=wb;
-  const news=S.students.filter(s=>inW(startOf(s))).map(s=>({s,d:startOf(s),sc:schedAt(s,wb)}));
+  /* 수강 시작(연월)이 첫 기록보다 앞선 달이면 프로그램 쓰기 전부터 다니던 학생 → 신규 아님 */
+  const news=S.students.filter(s=>inW(startOf(s))&&!(s.joined&&s.joined<startOf(s).slice(0,7))).map(s=>({s,d:startOf(s),sc:schedAt(s,wb)}));
   const ends=S.students.filter(s=>inW(s.end)).map(s=>({s,d:s.end,sc:schedAt(s,s.end)}));
   const sumN=a=>a.reduce((n,r)=>n+r.sc.length,0);
   $('#kNew').textContent=`${news.length}명 (${sumN(news)}회)`;$('#kEnd').textContent=`${ends.length}명 (${sumN(ends)}회)`;
