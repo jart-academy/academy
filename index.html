@@ -971,8 +971,8 @@ function weekPrintBody(day){
     rows+=`<tr><td class="h">${hr>12?hr-12:hr}시</td>`+ORDER.map((w,i)=>'<td>'+weekSlot(ds[i],w,hr).map(e=>
       `<span class="pc${e.ab?' pa':''}${e.tmp?' pt':''}${e.eg?' pe':''}"><span><b>${e.tmp?'☆':''}${t12(e.t)}</b>${esc(e.s.name)}</span>${e.eg?'<i>E</i>':''}${e.ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`).join('')+'</td>').join('')+'</tr>';
   }
-  const n=ds.reduce((a,d,i)=>{for(let hr=0;hr<24;hr++)a+=weekCell(d,ORDER[i],hr).filter(e=>!e.ab).length;return a},0);
-  const inner=`<h1 class="pwh">주간 시간표<small>${wkLabel(ds)} · 수업 ${n}회</small></h1>
+  let n=0,nE=0;ds.forEach((d,i)=>{for(let hr=0;hr<24;hr++)weekCell(d,ORDER[i],hr).forEach(e=>{if(e.ab)return;n++;if(e.eg)nE++})});
+  const inner=`<h1 class="pwh">주간 시간표 ${wkLabel(ds)}<small>/ 수업 총 ${n}회 (일렉 ${nE}회)</small></h1>
 <table class="pwk"><thead><tr><th class="h">시간</th>${ORDER.map((w,i)=>`<th>${WD[w]} ${fmt(ds[i]).split('(')[0]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
   /* A4 가로 한 장에 들어가도록: 인쇄 폭으로 미리 재서 넘치면 축소 */
   /* 확대·축소(zoom) 대신 글자 크기를 줄여서 맞춤 → 인쇄할 때 빈 쪽이 생기지 않음 */
