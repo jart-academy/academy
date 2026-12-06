@@ -1439,14 +1439,18 @@ function renderInc(){
   $('#iTitle').textContent=(isNow?'이번 주':fmt(wa)+' 주')+` 수익 (${fmt(wa)} ~ ${fmt(wb)})`;
   const per={};let act=0,nA=0,nE=0;
   S.students.forEach(s=>s.log.forEach(l=>{if(l.t!=='a'||l.d<wa||l.d>wb)return;const eg=sesEg(s,l.d),v=sesProfit(s,eg);
-    const r=per[s.id]=per[s.id]||{s,n:0,e:0,v:0};r.n++;if(eg)r.e++;r.v+=v;act+=v;eg?nE++:nA++}));
+    const r=per[s.id]=per[s.id]||{s,n:0,e:0,v:0,ab:0,mv:0};r.n++;if(eg)r.e++;r.v+=v;act+=v;eg?nE++:nA++}));
+  /* 결석 / 다른 주로 변경 (같은 주 안 변경은 옮긴 날의 출석·결석으로 셈) */
+  let tAb=0,tMv=0;S.students.forEach(s=>s.abs.forEach(a=>{if(a.d<wa||a.d>wb||attended(s,a.d))return;
+    const mv=a.r==='일정 변경';if(mv&&a.mv&&a.mv>=wa&&a.mv<=wb)return;
+    const r=per[s.id]=per[s.id]||{s,n:0,e:0,v:0,ab:0,mv:0};if(mv){r.mv++;tMv++}else{r.ab++;tAb++}}));
   /* 예상: 실제 + 오늘 이후 아직 출석 안 한 남은 수업 */
   let rest=0,nR=0;weekSessions(wa).forEach(e=>{if(e.d<td||attended(e.s,e.d))return;
     const eg=e.tmp?(e.s.eg||(e.from?egAt(e.s,e.from.d,e.from.t):false)):egAt(e.s,e.d,e.t);rest+=sesProfit(e.s,eg);nR++});
-  $('#iAct').textContent=won(act);$('#iActN').textContent=`출석 ${nA+nE}회 (일반 ${nA}회 · 일렉 ${nE}회)`;
+  $('#iAct').textContent=won(act);$('#iActN').textContent=`출석 ${nA+nE}회 (일반 ${nA} · 일렉 ${nE}) · 결석 ${tAb}회 · 변경 ${tMv}회`;
   $('#iExp').textContent=won(act+rest);$('#iExpN').textContent=isNow?`실제 + 남은 수업 ${nR}회`:td<wa?`예정 수업 ${nR}회 기준`:'지난 주는 실제와 같아요';
   const rows=Object.values(per).sort((a,b)=>b.v-a.v||a.s.name.localeCompare(b.s.name,'ko'));
-  $('#iStu').innerHTML=rows.length?`<table class="t"><thead><tr><th>학생</th><th class="n">출석</th><th class="n">회당 (일반 / 일렉)</th><th class="n">수익</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.s.name)}</td><td class="n">${r.n}회${r.e?` <span class="note" style="display:inline">(일렉 ${r.e})</span>`:''}</td><td class="n">${won(sesProfit(r.s,false))}${egAny(r.s)?' / '+won(sesProfit(r.s,true)):''}</td><td class="n">${won(r.v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>합계</td><td class="n">${nA+nE}회</td><td></td><td class="n">${won(act)}</td></tr></tfoot></table>`:'<div class="empty" style="box-shadow:none;border:0">이 주에 아직 출석한 수업이 없어요.</div>';
+  $('#iStu').innerHTML=rows.length?`<table class="t"><thead><tr><th>학생</th><th class="n">출석</th><th class="n">결석</th><th class="n">변경 <span class="note" style="display:inline">(다른 주로)</span></th><th class="n">회당 (일반 / 일렉)</th><th class="n">수익</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.s.name)}</td><td class="n">${r.n}회${r.e?` <span class="note" style="display:inline">(일렉 ${r.e})</span>`:''}</td><td class="n">${r.ab?r.ab+'회':'-'}</td><td class="n">${r.mv?r.mv+'회':'-'}</td><td class="n">${won(sesProfit(r.s,false))}${egAny(r.s)?' / '+won(sesProfit(r.s,true)):''}</td><td class="n">${won(r.v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>합계</td><td class="n">${nA+nE}회</td><td class="n">${tAb}회</td><td class="n">${tMv}회</td><td></td><td class="n">${won(act)}</td></tr></tfoot></table>`:'<div class="empty" style="box-shadow:none;border:0">이 주에 아직 출석·결석 기록이 없어요.</div>';
   if(document.activeElement!==$('#iRate'))$('#iRate').value=c.rate;if(document.activeElement!==$('#iCut'))$('#iCut').value=(+c.egCut||0).toLocaleString('ko-KR');
 }
 $('#iCut').oninput=()=>{const n=num($('#iCut').value);$('#iCut').value=n?n.toLocaleString('ko-KR'):''};
