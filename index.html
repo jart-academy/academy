@@ -180,6 +180,7 @@ table.t{width:100%;border-collapse:collapse}
 .regbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
 .chkl{display:flex;gap:8px;align-items:center;flex-direction:row;font-size:14px;color:var(--ink);min-height:46px}
 .chkl input{min-height:0;width:20px;height:20px;accent-color:var(--blue)}
+.nmrow{display:flex;gap:12px;align-items:center}.nmrow>input{flex:1;min-width:0}.nmrow .chkl{flex:none;white-space:nowrap;min-height:0}
 table.reg{width:100%;border-collapse:collapse;font-size:15px}
 .reg th{font-size:13px;color:var(--mute);font-weight:500;text-align:start;padding:10px 6px;border-bottom:1px solid var(--line)}
 .reg td{padding:12px 6px 4px;vertical-align:top}
@@ -475,7 +476,7 @@ header h1{padding-right:56px}
   <section style="margin-top:36px" id="formSec">
     <h2 class="s" id="fTitle">학생 추가</h2>
     <form class="add" id="add">
-      <label class="w">이름<input id="nName" required placeholder="예: 김하늘"></label>
+      <div class="w"><label for="nName">이름</label><div class="nmrow"><input id="nName" required placeholder="예: 김하늘"><label class="chkl"><input type="checkbox" id="nAdult"> <span><b style="font-weight:600">성인 수강생</b></span></label></div></div>
       <label class="w">결제 단위<select id="nPlan"><option value="4">월 4회 (주1회)</option><option value="8">월 8회 (주2회)</option><option value="12">총 12회 (주1회 · 3개월 선결제)</option></select></label>
       <div class="w"><label for="nFee" id="feeL">월 수강료</label>
         <div class="seg" role="group" aria-labelledby="feeL" id="feeSeg"><button type="button" data-fee="130000">130,000원</button><button type="button" data-fee="250000">250,000원</button><button type="button" data-fee="">직접 입력</button></div>
@@ -563,7 +564,7 @@ header h1{padding-right:56px}
   <label>은행·계좌번호<input id="mBank" placeholder="예: ○○은행 123-456-789012" autocomplete="off"></label>
   <label>예금주<input id="mHolder" placeholder="예: 홍길동" autocomplete="off"></label>
   <details id="mAdv"><summary>문구 전체 고치기</summary>
-    <p class="note" style="margin:6px 0">중괄호 칸은 보낼 때 자동으로 바뀌어요: <b>{이름}</b> 학생 이름 · <b>{날짜}</b> 새 회차 1회차 날짜 · <b>{금액}</b> 수강료 · <b>{학원}</b> · <b>{계좌}</b> 계좌와 예금주. 값이 비어 있는 줄은 빠져요.</p>
+    <p class="note" style="margin:6px 0">중괄호 칸은 보낼 때 자동으로 바뀌어요: <b>{호칭}</b> ‘홍길동 수강생’ (성인은 ‘홍길동님’) · <b>{이름}</b> 이름만 · <b>{날짜}</b> 새 회차 1회차 날짜 · <b>{금액}</b> 수강료 · <b>{학원}</b> · <b>{계좌}</b> 계좌와 예금주. 값이 비어 있는 줄은 빠져요.</p>
     <textarea id="mTpl" rows="13" style="width:100%"></textarea>
     <button type="button" id="mDef" style="margin-top:6px">기본 문구로 되돌리기</button>
   </details>
@@ -1190,7 +1191,7 @@ let shWhen='all';
 function shWhenSet(v){shWhen=v;$('#shWhen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
 $('#shWhen').onclick=e=>{const b=e.target.closest('[data-v]');if(b)shWhenSet(b.dataset.v)};
 function startEdit(s){
-  resetForm();$('#shWhenBox').hidden=false;shWhenSet(startOf(s)&&startOf(s)<weekRange(today())[0]&&s.log.some(l=>l.t==='a'&&l.d<weekRange(today())[0])?'week':'all');$('#nName').value=s.name;$('#nPlan').value=s.plan;$('#nNote').value=s.note||'';$('#nTel').value=s.tel||'';feeSet(s.fee||null);$('#nEg').checked=!!s.eg;$('#nJoin').value=s.joined||'';joinUpd('ym');
+  resetForm();$('#shWhenBox').hidden=false;shWhenSet(startOf(s)&&startOf(s)<weekRange(today())[0]&&s.log.some(l=>l.t==='a'&&l.d<weekRange(today())[0])?'week':'all');$('#nName').value=s.name;$('#nPlan').value=s.plan;$('#nNote').value=s.note||'';$('#nTel').value=s.tel||'';feeSet(s.fee||null);$('#nEg').checked=!!s.eg;$('#nAdult').checked=!!s.adult;$('#nJoin').value=s.joined||'';joinUpd('ym');
   s.sched.forEach(x=>slotRow(x));$('#add').dataset.edit=s.id;
   $('#pastSum').textContent=`이전 기록 추가 (지금 ${s.cur.length}/${s.plan}회 · 필요할 때만)`;
   $('#fTitle').textContent=s.name+' 정보·시간표 수정';$('#fSave').textContent='수정 저장';$('#fCancel').hidden=false;
@@ -1242,7 +1243,7 @@ $('#fCancel').onclick=resetForm;
 $('#nFee').oninput=()=>{const n=num($('#nFee').value);$('#nFee').value=n?n.toLocaleString('ko-KR'):''};
 $('#add').addEventListener('submit',e=>{
   e.preventDefault();const name=$('#nName').value.trim();if(!name)return;
-  const plan=+$('#nPlan').value,note=$('#nNote').value.trim(),tel=$('#nTel').value.trim(),fee=num($('#nFee').value),eg=$('#nEg').checked,id=$('#add').dataset.edit,jn=$('#nJoin').value;
+  const plan=+$('#nPlan').value,note=$('#nNote').value.trim(),tel=$('#nTel').value.trim(),fee=num($('#nFee').value),eg=$('#nEg').checked,adult=$('#nAdult').checked,id=$('#add').dataset.edit,jn=$('#nJoin').value;
   if(jn&&!/^\d{4}-\d{2}$/.test(jn)){ask('수강 시작 확인','수강 시작은 2025-03처럼 연-월로 넣어 주세요.',null);return}
   if(jn&&jn>curYM()){ask('수강 시작 확인','수강 시작은 이번 달 이후로 넣을 수 없어요.',null);return}
   const seen=new Set(),sched=[...document.querySelectorAll('#slots .srow')].map(r=>({w:+r.querySelector('.sw').value,t:r.querySelector('.stt').value}))
@@ -1256,8 +1257,8 @@ $('#add').addEventListener('submit',e=>{
         if(shWhen==='all'){delete s.sh}
         else{const md=weekRange(today())[0];
           s.sh=(Array.isArray(s.sh)&&s.sh.length?s.sh:[{d:'0000-01-01',sched:s.sched}]).filter(h=>h.d<md);if(!s.sh.length)s.sh=[{d:'0000-01-01',sched:s.sched}];s.sh.push({d:md,sched})}}
-      s.name=name;s.plan=plan;s.note=note;if(tel)s.tel=tel;else delete s.tel;s.fee=fee;s.sched=sched;s.eg=eg;if(jn)s.joined=jn;else delete s.joined}
-    else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:[today(),...xd].sort()[0]};if(tel)s.tel=tel;if(jn)s.joined=jn;S.students.push(s)}
+      s.name=name;s.plan=plan;s.note=note;if(tel)s.tel=tel;else delete s.tel;s.fee=fee;s.sched=sched;s.eg=eg;if(adult)s.adult=true;else delete s.adult;if(jn)s.joined=jn;else delete s.joined}
+    else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:[today(),...xd].sort()[0]};if(tel)s.tel=tel;if(adult)s.adult=true;if(jn)s.joined=jn;S.students.push(s)}
     if(pd&&!s.log.some(l=>l.t==='p'&&l.d===pd)){const p={t:'p',d:pd,cyc:[]};if(pa)p.a=pa;if(pm)p.m=pm;s.log.push(p)}
     xd.forEach(d=>{if(!attended(s,d)){s.log.push({t:'a',d});s.cur.push(d)}});
     s.cur.sort();
@@ -1280,7 +1281,7 @@ const DEF_TPL=`안녕하세요 😊
 🎵 {학원}입니다
 
 
-{이름} 수강생 출석부를 확인해 보니 {날짜} 수업부터 새 회차(1회차)가 시작되어 연락드렸어요.
+{호칭} 출석부를 확인해 보니 {날짜} 수업부터 새 회차(1회차)가 시작되어 연락드렸어요.
 
 시간 있으실 때 수강료 결제 부탁드릴게요.
 
@@ -1295,10 +1296,10 @@ const DEF_TPL=`안녕하세요 😊
 const msgCfg=()=>(S.cfg||[]).find(c=>c.id==='msg')||{};
 const manwon=n=>{n=Math.round(+n||0);if(!n)return'';const m=Math.floor(n/10000),r=n%10000;
   const rs=r?(r%1000===0?r/1000+'천':r.toLocaleString('ko-KR')):'';return (m?m.toLocaleString('ko-KR')+'만'+(rs?' ':''):'')+rs+'원'};
-const PH=/\{(학원|이름|날짜|금액|계좌)\}/g;
+const PH=/\{(학원|이름|호칭|날짜|금액|계좌)\}/g;
 function fillMsg(tpl,v){return tpl.split('\n').filter(l=>[...l.matchAll(PH)].every(m=>v[m[1]])).map(l=>l.replace(PH,(_,k)=>v[k])).join('\n').replace(/\n{4,}/g,'\n\n\n').trim()}
 function msgVals(c,s){const d=s?(s.cur[s.plan]||s.cur[s.cur.length-1]):'2026-12-02',dt=d&&parse(d);
-  return {학원:c.ac||'',이름:s?s.name:'홍길동',날짜:dt?`${dt.getMonth()+1}월 ${dt.getDate()}일`:'',금액:manwon(s?s.fee:130000),계좌:(c.bank||'')+(c.bank&&c.holder?` (${c.holder})`:'')}}
+  const nm=s?s.name:'홍길동';return {학원:c.ac||'',이름:nm,호칭:s&&s.adult?nm+'님':nm+' 수강생',날짜:dt?`${dt.getMonth()+1}월 ${dt.getDate()}일`:'',금액:manwon(s?s.fee:130000),계좌:(c.bank||'')+(c.bank&&c.holder?` (${c.holder})`:'')}}
 const payMsg=s=>{const c=msgCfg();return fillMsg(c.tpl||DEF_TPL,msgVals(c,s))};
 function msgBarUpd(n){const c=msgCfg();
   $('#msgBar').innerHTML=`<span>${n?'‘결제 회차가 지난 학생’ 옆 <b>문자·복사</b> 버튼으로 결제 안내를 보낼 수 있어요. 카톡은 ‘복사’ 후 붙여넣기 하세요.':'결제 안내 문구를 미리 설정해 둘 수 있어요.'}${c.bank?'':' <span class="warn">계좌가 아직 비어 있어요.</span>'}</span><button class="dbtn" id="msgSet">안내 문구 설정</button>`;
