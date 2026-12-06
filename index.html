@@ -869,8 +869,8 @@ function regTable(rows){
     return {r,gs,need:gs.reduce((a,g)=>a+Math.max(1,g.ds.length),0)}});
   const N=Math.max(8,...lay.map(x=>x.need));
   const pt=p=>`${md(p.d)} ${esc(p.m||'')}${p.a!=null?' '+won(p.a):''}`.replace(/\s+/g,' ');
-  const cols=`<colgroup><col style="width:5.6em">${'<col style="width:3.7em">'.repeat(N)}<col style="width:3.8em"></colgroup>`;
-  return `<table class="xls" style="width:${(5.6+3.7*N+3.8).toFixed(1)}em">${cols}<thead><tr><th class="xn">이름</th><th colspan="${N}">출석 일자 <span class="xh">(①②… 몇 개월 차 · 굵은 줄 = 결제 회차 바뀜)</span></th><th class="xc">일수</th></tr></thead>${lay.map(({r,gs,need})=>{
+  const cols=`<colgroup><col style="width:5.6em">${'<col style="width:3.7em">'.repeat(N)}</colgroup>`;
+  return `<table class="xls" style="width:${(5.6+3.7*N).toFixed(1)}em">${cols}<thead><tr><th class="xn">이름</th><th colspan="${N}">출석 일자 <span class="xh">(①②… 몇 개월 차 · 굵은 줄 = 결제 회차 바뀜)</span></th></tr></thead>${lay.map(({r,gs,need})=>{
     const p=pct(r.rate);let top='',bot='';
     const fill=N-need,anyP=gs.some(g=>g.ps.length);
     gs.forEach((g,gi)=>{const w=Math.max(1,g.ds.length),cls=gi?' gb':'',last=gi===gs.length-1;
@@ -878,7 +878,7 @@ function regTable(rows){
       bot+=`<td class="xp${cls}" colspan="${w+(last?fill:0)}">${g.ps.map(pt).join(' · ')}</td>`});
     if(fill>0)top+=`<td class="xd" colspan="${fill}"></td>`;
     if(!gs.length)bot+=`<td class="xp xe" colspan="${N}">결제 없음</td>`;
-    return `<tbody class="xs"><tr class="xt"><td class="xn" rowspan="2">${esc(r.s.name)}</td>${top}<td class="xc" rowspan="2">${r.att.length}일${p==null?'':`<small>${p}%</small>`}</td></tr><tr class="xb">${bot}</tr></tbody>`}).join('')}</table>`;
+    return `<tbody class="xs"><tr class="xt"><td class="xn" rowspan="2">${esc(r.s.name)}</td>${top}</tr><tr class="xb">${bot}</tr></tbody>`}).join('')}</table>`;
 }
 function renderReg(){
   const {f,t,rows}=regData();
