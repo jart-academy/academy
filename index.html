@@ -861,13 +861,15 @@ function cycGroups(s){
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕㉖㉗㉘㉙㉚㉛㉜㉝㉞㉟㊱㊲㊳㊴㊵㊶㊷㊸㊹㊺㊻㊼㊽㊾㊿';
 const circ=n=>n>=1&&n<=50?[...CIRC][n-1]:`(${n})`;
 const md=d=>`${+d.slice(5,7)}/${+d.slice(8)}`;
-function regTable(rows){
+function regTable(rows,availPx,fontPx){
   if(!rows.length)return '<div class="empty">이 기간에 표시할 학생이 없어요.</div>';
   const inR=rows.f?d=>d>=rows.f&&d<=rows.t:()=>true;
   const lay=rows.map(r=>{const all=cycGroups(r.s),P=all.pays||{};
     const gs=[];all.forEach((g,i)=>{const ds=g.ds.filter(d=>r.att.includes(d)),ps=(P[i]||[]).filter(p=>r.pays.includes(p));if(ds.length||ps.length)gs.push({no:g.no,ds,ps})});
     return {r,gs,need:gs.reduce((a,g)=>a+Math.max(1,g.ds.length),0)}});
-  const N=Math.max(8,...lay.map(x=>x.need));
+  /* 빈 칸도 화면(종이) 끝까지: 이름 5.6em + 날짜 칸 3.7em씩 */
+  const fitN=Math.floor(((availPx||1100)/(fontPx||14)-5.6)/3.7-.05);
+  const N=Math.max(8,fitN,...lay.map(x=>x.need));
   const pt=p=>`${md(p.d)} ${esc(p.m||'')}${p.a!=null?' '+won(p.a):''}`.replace(/\s+/g,' ');
   const cols=`<colgroup><col style="width:5.6em">${'<col style="width:3.7em">'.repeat(N)}</colgroup>`;
   return `<table class="xls" style="width:${(5.6+3.7*N).toFixed(1)}em">${cols}<thead><tr><th class="xn">이름</th><th colspan="${N}">출석 일자 <span class="xh">(①②… 몇 개월 차 · 굵은 줄 = 결제 회차 바뀜)</span></th></tr></thead>${lay.map(({r,gs,need})=>{
@@ -876,14 +878,14 @@ function regTable(rows){
     gs.forEach((g,gi)=>{const w=Math.max(1,g.ds.length),cls=gi?' gb':'',last=gi===gs.length-1;
       for(let k=0;k<w;k++)top+=`<td class="xd${k===0?cls:''}">${k===0?`<i>${circ(g.no)}</i>`:''}${g.ds[k]?md(g.ds[k]):''}</td>`;
       bot+=`<td class="xp${cls}" colspan="${w+(last?fill:0)}">${g.ps.map(pt).join(' · ')}</td>`});
-    if(fill>0)top+=`<td class="xd" colspan="${fill}"></td>`;
+    for(let k=0;k<fill;k++)top+=`<td class="xd"></td>`;
     if(!gs.length)bot+=`<td class="xp xe" colspan="${N}">결제 없음</td>`;
     return `<tbody class="xs"><tr class="xt"><td class="xn" rowspan="2">${esc(r.s.name)}</td>${top}</tr><tr class="xb">${bot}</tr></tbody>`}).join('')}</table>`;
 }
 function renderReg(){
   const {f,t,rows}=regData();
   $('#gTitle').textContent='출석부 '+rangeLabel(f,t);
-  $('#reg').innerHTML=regTable(rows);
+  $('#reg').innerHTML=regTable(rows,($('#reg').clientWidth||1130)-32,14);
   $('#gSum').innerHTML='';$('#gSum').hidden=true;
 }
 function printHtml(auto){
@@ -895,12 +897,12 @@ td{padding:6px 4px 2px;vertical-align:top}tr.m td{border-top:1px solid #999}tr.m
 td.nm2{font-weight:700;white-space:nowrap;width:6.5em}td.cnt{text-align:right;white-space:nowrap;width:3.5em;font-weight:700}
 .ds{display:flex;flex-wrap:wrap;gap:2px 9px}.ds span{white-space:nowrap}tr.p td{padding:0 4px 6px;font-size:12px;color:#333}tr.p b{font-weight:700}
 table.xls{border-collapse:collapse;table-layout:fixed;font-size:11px}.xls th,.xls td{border:1px solid #777;padding:3px 4px;text-align:center;white-space:nowrap;vertical-align:middle}
-.xls th{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact;border-bottom:1px solid #777}.xls td.xn{font-weight:700;text-align:left}.xls td.gb{border-left:2.5px solid #000}.xls td.xd i{font-style:normal;font-weight:700;margin-right:1px}.xls .xh{font-weight:400;font-size:9px}.xls th,.xls td{padding:2px}.xls td.xd{height:1.9em}.xls td.xp{height:1.7em}
+.xls th{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact;border-bottom:1px solid #777}.xls td.xn{font-weight:700;text-align:left}.xls td.gb{border-left:2.5px solid #000}.xls td.xd i{font-style:normal;font-weight:700;margin-right:0;font-size:.8em}.xls td.xd{padding:2px 0;font-size:.95em;letter-spacing:-.02em}.xls .xh{font-weight:400;font-size:9px}.xls th,.xls td{padding:2px}.xls td.xd{height:1.9em}.xls td.xp{height:1.7em}
 .xls td.xp{text-align:left;font-size:10px;color:#333;white-space:normal}.xls td.xp.xe{color:#999}.xls tbody.xs{break-inside:avoid;page-break-inside:avoid}
 .xls td.xc{font-weight:700}.xls td.xc small{display:block;font-weight:400;font-size:9px}
 .regsum{margin-top:12px;border-top:2px solid #000;padding-top:8px}.empty{padding:20px;text-align:center}`;
   return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>출석부 ${f} ~ ${t}</title><style>${css}</style></head><body>
-<h1>출석부</h1><div class="sub">기간 ${rangeLabel(f,t)} · 출력일 ${today().replace(/-/g,'.')}</div>${regTable(rows)}
+<h1>출석부</h1><div class="sub">기간 ${rangeLabel(f,t)} · 출력일 ${today().replace(/-/g,'.')}</div>${regTable(rows,1060,11)}
 ${auto?'<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script>':''}</body></html>`;
 }
 /* 공통 인쇄: 폰 앱 → PC 앱 창 인쇄 → 인쇄용 파일 저장 → 브라우저 인쇄
