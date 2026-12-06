@@ -490,7 +490,7 @@ header h1{padding-right:56px}
       <div class="sched"><h3>정규 수업 시간 (월~일, 오전 9시~오후 8시)</h3><div id="slots"></div><button type="button" class="sm" id="addSlot">+ 수업 시간 추가</button>
         <div id="shWhenBox" hidden style="margin-top:12px"><div class="note" style="margin-bottom:6px">수업 시간을 바꿨다면 언제부터 적용할까요?</div>
           <div class="seg" role="group" aria-label="시간표 적용 시점" id="shWhen"><button type="button" data-v="all" aria-pressed="true">처음부터 (입력 실수 바로잡기)</button><button type="button" data-v="week" aria-pressed="false">이번 주부터 (실제 시간 변경)</button></div></div></div>
-      <details class="past" id="past"><summary id="pastSum">기존 수강생이면: 최근 결제와 이번 회차 수업 날짜 입력</summary>
+      <details class="past" id="past"><summary id="pastSum">기존 수강생 등록: 최근 결제와 이번 회차 수업 날짜 입력</summary>
         <p class="note" style="margin:0 0 10px">프로그램을 쓰기 전에 이미 결제하고 수업을 들은 학생은 여기에 적어 주세요. 입력한 날짜만큼 회차가 채워진 채로 시작해요.</p>
         <div class="pgrid">
           <label>최근 결제일<input type="date" id="xPd"></label>
@@ -1185,7 +1185,7 @@ function slotRow(x={w:1,t:'16:00'}){
 $('#addSlot').onclick=()=>{const last=[...document.querySelectorAll('#slots .srow')].pop();
   slotRow(last?{w:+last.querySelector('.sw').value,t:last.querySelector('.stt').value}:undefined)};
 function resetForm(){$('#shWhenBox').hidden=true;delete $('#add').dataset.edit;$('#add').reset();feeSet(null);$('#nJoinT').textContent='';$('#slots').innerHTML='';
-  $('#xAtt').innerHTML='';$('#xPrev').textContent='';$('#past').open=false;$('#pastSum').textContent='기존 수강생이면: 최근 결제와 이번 회차 수업 날짜 입력';
+  $('#xAtt').innerHTML='';$('#xPrev').textContent='';$('#past').open=false;$('#pastSum').textContent='기존 수강생 등록: 최근 결제와 이번 회차 수업 날짜 입력';
   feeLbl();$('#fTitle').textContent='학생 추가';$('#fSave').textContent='추가';$('#fCancel').hidden=true}
 let shWhen='all';
 function shWhenSet(v){shWhen=v;$('#shWhen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
