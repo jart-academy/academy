@@ -1237,7 +1237,7 @@ function feeSet(v,direct){
   $('#feeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fee===''?feeMode==='d':+b.dataset.fee===feeMode));
 }
 $('#feeSeg').onclick=e=>{const b=e.target.closest('[data-fee]');if(!b)return;
-  if(b.dataset.fee){feeSet(+b.dataset.fee);if(+b.dataset.fee===250000&&$('#nPlan').value!=='8'){$('#nPlan').value='8';$('#nPlan').dispatchEvent(new Event('change'))}}else{const cur=num($('#nFee').value);feeSet(FEES.includes(cur)?null:cur||null,true);$('#nFee').focus()}};
+  if(b.dataset.fee){feeSet(+b.dataset.fee);const pl={130000:'4',250000:'8'}[+b.dataset.fee];if(pl&&$('#nPlan').value!==pl){$('#nPlan').value=pl;$('#nPlan').dispatchEvent(new Event('change'))}}else{const cur=num($('#nFee').value);feeSet(FEES.includes(cur)?null:cur||null,true);$('#nFee').focus()}};
 feeSet(null);
 $('#fCancel').onclick=resetForm;
 $('#nFee').oninput=()=>{const n=num($('#nFee').value);$('#nFee').value=n?n.toLocaleString('ko-KR'):''};
