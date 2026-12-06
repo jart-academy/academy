@@ -657,10 +657,15 @@ const attended=(s,day)=>s.log.some(l=>l.t==='a'&&l.d===day);
 const byId=id=>S.students.find(x=>x.id===id);
 const schedText=s=>s.sched.slice().sort((a,b)=>ORDER.indexOf(a.w)-ORDER.indexOf(b.w)||a.t.localeCompare(b.t)).map(x=>WD[x.w]+' '+x.t+(x.eg&&!s.eg?' 일렉':'')).join(' · ');
 
+/* 정규 요일이 아닌 날에 출석 기록만 있는 수업(학생 추가 때 넣은 수업 날짜 등) → 그 학생의 정규 수업 시간 칸에 표시 */
+function recEnts(day){const w=parse(day).getDay(),out=[];
+  S.students.forEach(s=>{if(!attended(s,day))return;const sc=schedAt(s,day);if(!sc.length||sc.some(x=>x.w===w)||S.extra.some(x=>x.sid===s.id&&x.d===day))return;
+    const t=[...sc].sort((a,b)=>((a.w+6)%7)-((b.w+6)%7)||a.t.localeCompare(b.t))[0].t;out.push({s,t,tmp:null,rec:true,eg:sesEg(s,day)})});return out}
 function dayEntries(day){
   const w=parse(day).getDay(),out=[];
   S.students.forEach(s=>{if(shown(s,day))schedAt(s,day).forEach(x=>{if(x.w===w)out.push({s,t:x.t,tmp:null,ab:absOf(s,day),eg:!!(s.eg||x.eg)})})});
   S.extra.forEach(x=>{const s=byId(x.sid);if(s&&x.d===day)out.push({s,t:x.t,tmp:x.id,from:x.from,eg:egOfExtra(s,x)})});
+  out.push(...recEnts(day));
   return out.sort(entSort);
 }
 function miniDots(s){
@@ -739,12 +744,12 @@ function renderDay(day,ents){
       <div class="nm"><b>${esc(s.name)}</b> ${egTagE(e)} <span class="tag ab">${e.ab.r==='일정 변경'?'일정 변경':'결석'}</span></div>
       <div class="note">${esc(absTxt(e.ab))}</div>${miniDots(s)}</div>
       <div class="acts"><button data-a="unabs" data-id="${s.id}" data-d="${day}">${e.ab.r==='일정 변경'?'변경 취소':'결석 취소'}</button></div></div>`;
-    const x=e.tmp?`<button class="sm" data-a="untmp" data-x="${e.tmp}" aria-label="${esc(s.name)} ${e.from?'일정 변경':'임시 등록'} 취소">${e.from?'변경 취소':'임시 취소'}</button>`
+    const x=e.rec?'':e.tmp?`<button class="sm" data-a="untmp" data-x="${e.tmp}" aria-label="${esc(s.name)} ${e.from?'일정 변경':'임시 등록'} 취소">${e.from?'변경 취소':'임시 취소'}</button>`
       :`<button class="sm" data-a="abs" data-id="${s.id}" data-t="${e.t}" aria-label="${esc(s.name)} 결석·일정 변경">결석·변경</button>`;
-    const st=e.tmp?(e.from?`<span class="tag st">☆ 변경</span>`:'<span class="tag st">☆ 임시</span>'):'';
-    return `<div class="row${due(s)?' due':''}${on?' on':''}${e.tmp?' tmp':''}${e.eg?' eg':''}"><div>
+    const st=e.rec?'<span class="tag st">☆ 출석 기록</span>':e.tmp?(e.from?`<span class="tag st">☆ 변경</span>`:'<span class="tag st">☆ 임시</span>'):'';
+    return `<div class="row${due(s)?' due':''}${on?' on':''}${e.tmp||e.rec?' tmp':''}${e.eg?' eg':''}"><div>
       <div class="nm">${esc(s.name)} ${st} ${egTagE(e)} ${tagOf(s)}</div>
-      ${e.from?`<div class="note">원래 ${fmt(e.from.d)} ${t12(e.from.t)} 수업</div>`:''}${s.note?`<div class="note">${esc(s.note)}</div>`:''}${miniDots(s)}</div>${actBtns(s,day,x)}</div>`}).join('')}</div></div>`).join('');
+      ${e.rec?'<div class="note">정규 요일이 아닌 날 출석 (시간은 정규 수업 시간으로 표시)</div>':''}${e.from?`<div class="note">원래 ${fmt(e.from.d)} ${t12(e.from.t)} 수업</div>`:''}${s.note?`<div class="note">${esc(s.note)}</div>`:''}${miniDots(s)}</div>${actBtns(s,day,x)}</div>`}).join('')}</div></div>`).join('');
   if(loose.length)h+=`<div class="slot"><div class="tm" style="font-size:15px">시간표 외</div><div class="ppl">${loose.map(s=>`<div class="row on"><div><div class="nm">${esc(s.name)} ${egTag(s)} ${tagOf(s)}</div>${miniDots(s)}</div>${actBtns(s,day)}</div>`).join('')}</div></div>`;
   if(!h)h=`<div class="empty">${WD[parse(day).getDay()]}요일에 잡힌 수업이 없어요.<br>${S.students.length?'‘전체 학생 → 기록 → 정보·시간표 수정’에서 정규 수업 시간을 넣거나, 아래에서 임시 등록하세요.':'아래 ‘학생 추가’에서 학생과 수업 시간을 입력해 주세요.'}</div>`;
   $('#dayList').innerHTML=h;
@@ -770,6 +775,7 @@ function weekDates(day){const base=parse(day),mon=new Date(base);mon.setDate(bas
   return ORDER.map((w,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return ymd(d)})}
 function weekCell(d,w,hr){const c=[];S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w===w&&+x.t.slice(0,2)===hr)c.push({s,t:x.t,ab:absOf(s,d),eg:!!(s.eg||x.eg)})})});
   S.extra.forEach(x=>{const s=byId(x.sid);if(s&&x.d===d&&+x.t.slice(0,2)===hr)c.push({s,t:x.t,tmp:1,from:x.from,eg:egOfExtra(s,x)})});
+  recEnts(d).forEach(e=>{if(+e.t.slice(0,2)===hr)c.push({...e,tmp:1})});
   return c.sort(entSort).map(e=>({...e,ab:e.ab&&!attended(e.s,d)?e.ab:null}))}
 /* 주간 시간표 줄: 10시~8시. 토요일은 한 칸씩 아래로(9시 수업이 10시 줄에), 다른 요일의 9시 수업은 10시 줄에 함께 */
 const WK_FROM=10,WK_TO=20;
