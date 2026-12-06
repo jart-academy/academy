@@ -781,9 +781,10 @@ function weekCell(d,w,hr){const c=[];S.students.forEach(s=>{if(shown(s,d))schedA
   return c.sort(entSort).map(e=>({...e,ab:e.ab&&!e.tmp?absX(e.s,d):null}))}
 /* 주간 시간표 줄: 10시~8시. 토요일은 한 칸씩 아래로(9시 수업이 10시 줄에), 다른 요일의 9시 수업은 10시 줄에 함께 */
 const WK_FROM=10,WK_TO=19;
-/* 줄: 10·11·12·2·3·…·8시 (1시 줄 없음). 토: 한 칸 아래로(9시→10시 줄) · 일: 그대로 · 월~금: 한 칸 위로(3시→2시 줄)
+/* 줄: 10·11·12·2·3·…·8시 (1시 줄 없음). 토: 한 칸 아래로(9시→10시 줄) · 일: 그대로 · 월~금: 줄 이름 = 수업 시간 (1시 수업은 12시 줄)
    첫 줄보다 이른 수업은 첫 줄, 마지막 줄보다 늦은 수업은 마지막 줄에 함께 */
-function weekSlot(d,w,hr){const off=w===6?-1:w===0?0:1,lo=hr===WK_FROM?0:hr+off,hi=hr===WK_TO?23:hr+off,hs=[];
+/* 월~금은 줄 이름과 수업 시간이 같게: 10·11·12시는 그대로, 1시 수업은 12시 줄, 2시부터는 같은 이름 줄 */
+function weekSlot(d,w,hr){const off=w===6?-1:w===0?0:(hr<12?0:1),lo=hr===WK_FROM?0:(w>0&&w<6&&hr===12?12:hr+off),hi=hr===WK_TO?23:hr+off,hs=[];
   for(let h=lo;h<=hi;h++)hs.push(h);return hs.flatMap(h=>weekCell(d,w,h))}
 const wkLab=hr=>(hr<=12?hr:hr-11)+'시';
 const wkLabel=ds=>`${ds[0].replace(/-/g,'.')}(월) ~ ${ds[6].slice(5).replace('-','.')}(일)`;
