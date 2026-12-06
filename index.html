@@ -35,6 +35,12 @@ header .wrap{position:relative}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(84px,1fr));gap:10px}
 .sum small{display:block;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;min-height:1.2em}
 .statg{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.alert.soft::before{background:#e08a00}.alert.soft h2{color:#a65c00;margin:0}
+details.chkd>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}details.chkd>summary::-webkit-details-marker{display:none}
+details.chkd>summary h2::after{content:" ▾";font-size:13px}details.chkd[open]>summary h2::after{content:" ▴"}
+.chkl2{list-style:none;margin:10px 0 0;padding:0;max-height:360px;overflow:auto}.chkl2 li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;padding:7px 0;border-top:1px solid var(--line)}
+.chkl2 .acts{display:flex;gap:6px}.bkw{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.bkw span{flex:1 1 220px}
+.inav{display:flex;gap:6px;margin-left:auto}
 .incset{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}.incset input{width:5.5em;min-height:36px;text-align:right}
 #iStu td.n,#iStu th.n{text-align:right}#iStu tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .statg>div{padding:16px 18px}.statg b{font-size:30px}
@@ -402,6 +408,8 @@ header h1{padding-right:56px}
   </div>
 
   <section id="vDay">
+    <div id="bkWarn"></div>
+    <div id="chk"></div>
     <div class="daytitle"><h2 id="dTitle"></h2><span id="dSub"></span></div>
     <div id="dayList"></div>
     <div class="tempbox">
@@ -452,7 +460,7 @@ header h1{padding-right:56px}
     <div class="regbar">
       <label style="flex:1 1 160px">학생 검색<input id="gQ" placeholder="이름 (비우면 전체)"></label>
       <label class="chkl"><input type="checkbox" id="gOnly"> 출석한 학생만</label>
-      <button class="pri" id="gPrint">인쇄</button>
+      <button class="pri" id="gPrint">인쇄</button><button id="gXls">엑셀 저장</button>
     </div>
     <div class="note" id="gMsg" style="margin:-4px 0 10px"></div>
     <h2 class="s" id="gTitle"></h2>
@@ -466,7 +474,8 @@ header h1{padding-right:56px}
       <div class="mnav"><button id="mPrev" aria-label="이전 달">◀</button><b id="mLbl"></b><button id="mNext" aria-label="다음 달">▶</button></div>
     </div>
     <div class="mbars" id="rBars"></div>
-    <h2 class="s">결제 내역</h2>
+    <div class="regbar" style="margin:14px 0 0"><h2 class="s" style="margin:0;flex:1">결제 내역</h2><button class="dbtn" id="rXls">이 달 엑셀 저장</button><button class="dbtn" id="rXlsAll">전체 기간 엑셀 저장</button></div>
+    <div class="note" id="rMsg" style="margin:4px 0 8px"></div>
     <div id="rList"></div>
   </section>
 
@@ -486,11 +495,14 @@ header h1{padding-right:56px}
   </section>
 
   <section id="vInc" hidden>
+    <div class="regbar" style="margin-bottom:6px"><div class="seg" role="group" aria-label="보기" id="iMode"><button data-m="w" aria-pressed="true">주별</button><button data-m="m" aria-pressed="false">월별</button></div>
+      <div class="inav"><button class="dbtn" id="iPrev" aria-label="이전">◀</button><button class="dbtn" id="iNow">이번</button><button class="dbtn" id="iNext" aria-label="다음">▶</button></div></div>
     <h2 class="s" id="iTitle"></h2>
     <div class="sum statg" id="iCnt"></div>
     <div class="sum statg">
       <div>실제 수익 (출석 기준)<b id="iAct">0원</b><small id="iActN"></small></div>
-      <div>이번 주 예상 수익<b id="iExp">0원</b><small id="iExpN"></small></div>
+      <div><span id="iExpL">이번 주 예상 수익</span><b id="iExp">0원</b><small id="iExpN"></small></div>
+      <div id="iPrevC" hidden><span id="iPrevL">지난 달 실제 수익</span><b id="iPrv">0원</b><small id="iPrvN"></small></div>
     </div>
     <h2 class="s">학생별 수익</h2>
     <div class="scroll" id="iStu" style="background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:6px 14px;margin-bottom:16px"></div>
@@ -533,6 +545,8 @@ header h1{padding-right:56px}
       <p class="note">아래 내용을 복사해 두면 백업이 되고, 붙여넣은 뒤 ‘복원’을 누르면 그 상태로 되돌아가요.</p>
       <textarea id="bk"></textarea>
       <div class="acts" style="justify-content:flex-start;margin-top:8px"><button id="sh" hidden>백업 보내기 (카톡·메일)</button><button id="cp">복사</button><button id="rs">복원</button></div>
+      <div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="pri" id="bkSave">백업 파일 저장</button><button id="bkLoad">백업 파일로 복원</button><input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden></div>
+      <div class="note" id="bkMsg" style="margin-top:6px"></div>
     </details>
   </section>
 </div></main>
@@ -646,6 +660,7 @@ function tenure(s){const j=joinOf(s);if(!j)return null;
   const endYM=s.end&&s.end<today()?s.end.slice(0,7):curYM(),n=Math.max(1,ymDiff(j,endYM)+1);
   return {j,n,txt:(s.end&&s.end<today()?'수강 기간 ':'수강 ')+(s.joined?'약 ':'')+durTxt(n)+(s.end&&s.end<today()?'':' 차'),range:`${j.replace('-','.')} ~ ${s.end?s.end.slice(0,7).replace('-','.'):'현재'}`}}
 const absOf=(s,d)=>s.abs.find(a=>a.d===d);
+const dayDiff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
 /* 정규 수업이 빠지는지: 결석은 그날 출석이 없을 때만, 일정 변경은 출석이 있어도(옮긴 수업의 출석) 항상 */
 const absX=(s,d)=>{const a=absOf(s,d);return a&&(a.r==='일정 변경'||!attended(s,d))?a:null};
 /* 일렉기타: 학생 전체(s.eg) 또는 수업 시간별(sched[].eg) */
@@ -725,7 +740,7 @@ function render(){
   if(!dues.length&&!soon.length)$('#soon').innerHTML='<div class="empty">지금 결제할 학생도, 곧 결제 회차가 되는 학생도 없어요.</div>';
   const lastBtn=s=>`<button class="dbtn" data-att="${s.id}|${s.cur[s.cur.length-1]}" title="눌러서 날짜 수정">${fmt(s.cur[s.cur.length-1])}</button>`;
   const payBtn=s=>`<button class="dbtn dpay" data-a="pay" data-id="${s.id}">결제 완료</button>`;
-  $('#alert').innerHTML=(over.length?`<div class="alert over" role="status"><h2>결제 회차가 지난 학생 ${over.length}명</h2><p class="note">결제 회차가 끝났는데 결제 없이 수업을 더 들었어요.</p><ul>${over.sort((a,b)=>(b.cur.length-b.plan)-(a.cur.length-a.plan)).map(s=>`<li><b>${esc(s.name)}</b> — ${s.plan}회 완료 후 <b class="ov">${s.cur.length-s.plan}회 더 수업</b> · 결제 회차 ${fmt(s.cur[s.plan-1])} · 마지막 수업 ${lastBtn(s)} ${payBtn(s)}<span class="sendb"><button class="dbtn snd" data-msg="m|${s.id}" title="${s.tel?esc(s.tel):'보호자 번호 없음 · 받는 사람을 직접 골라요'}">문자</button><button class="dbtn snd" data-msg="c|${s.id}">복사</button></span></li>`).join('')}</ul></div>`:'')
+  $('#alert').innerHTML=(over.length?`<div class="alert over" role="status"><h2>결제 회차가 지난 학생 ${over.length}명</h2><p class="note">결제 회차가 끝났는데 결제 없이 수업을 더 들었어요.</p><ul>${over.sort((a,b)=>(b.cur.length-b.plan)-(a.cur.length-a.plan)).map(s=>`<li><b>${esc(s.name)}</b> — ${s.plan}회 완료 후 <b class="ov">${s.cur.length-s.plan}회 더 수업</b>${s.msg&&s.msg>=lastPay(s)?` <span class="tag b" title="결제 안내를 보낸 날">${fmt(s.msg)} 안내함${s.msg<today()?' · '+dayDiff(s.msg,today())+'일 전':''}</span>`:''} · 결제 회차 ${fmt(s.cur[s.plan-1])} · 마지막 수업 ${lastBtn(s)} ${payBtn(s)}<span class="sendb"><button class="dbtn snd" data-msg="m|${s.id}" title="${s.tel?esc(s.tel):'보호자 번호 없음 · 받는 사람을 직접 골라요'}">문자</button><button class="dbtn snd" data-msg="c|${s.id}">복사</button></span></li>`).join('')}</ul></div>`:'')
     +(just.length?`<div class="alert" role="status"><h2>결제 회차가 된 학생 ${just.length}명</h2><ul>${just.map(s=>`<li><b>${esc(s.name)}</b> — ${s.plan}회 수업 완료 · 마지막 수업 ${lastBtn(s)} ${payBtn(s)}</li>`).join('')}</ul></div>`:'');
   ['day','week','pay','all','reg','rev','stat','inc'].forEach(v=>$('#v'+v[0].toUpperCase()+v.slice(1)).hidden=v!==view);
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
@@ -738,7 +753,34 @@ function render(){
   $('#incTab').hidden=!incCfg();if(view==='inc'){if(incCfg())renderInc();else{view='day';render();return}}
 }
 
+/* ===== 확인 필요: 출석 체크 안 된 지난 수업 · 오래 안 온 학생 ===== */
+const MISS_DAYS=14,chkOpen={};
+function missedList(){const td=today(),out=[],seen=new Set();
+  for(let i=MISS_DAYS;i>=1;i--){const d=addDaysY(td,-i),w=parse(d).getDay();
+    S.students.forEach(s=>{if(!shown(s,d)||attended(s,d)||absX(s,d)||seen.has(s.id+d))return;const x=schedAt(s,d).filter(x=>x.w===w).sort((a,b)=>a.t.localeCompare(b.t))[0];
+      if(x){seen.add(s.id+d);out.push({s,d,t:x.t})}});
+    S.extra.forEach(x=>{const s=byId(x.sid);if(!s||x.d!==d||attended(s,d)||seen.has(s.id+d))return;const ab=absOf(s,d);if(ab&&ab.r!=='일정 변경')return;
+      seen.add(s.id+d);out.push({s,d,t:x.t,tmp:1})})}
+  return out.sort((a,b)=>b.d.localeCompare(a.d)||a.t.localeCompare(b.t)||a.s.name.localeCompare(b.s.name,'ko'))}
+function riskList(){const td=today(),lim=addDaysY(td,-14),m4=addDaysY(td,-28),out=[];
+  S.students.forEach(s=>{if(s.end||!s.sched.length)return;const st=startOf(s);if(!st||st>lim)return;
+    const att=s.log.filter(l=>l.t==='a').map(l=>l.d).sort(),last=att[att.length-1]||null;
+    const nab=s.abs.filter(a=>a.r!=='일정 변경'&&a.d>=m4&&a.d<td&&!attended(s,a.d)).length;
+    if(!last||last<lim||nab>=3)out.push({s,last,nab})});
+  return out.sort((a,b)=>(a.last||'').localeCompare(b.last||'')||b.nab-a.nab)}
+function renderChk(){const ms=missedList(),rs=riskList();let h='';
+  if(ms.length)h+=`<details class="alert soft chkd" data-k="m"${chkOpen.m?' open':''}><summary><h2>출석 체크 안 된 지난 수업 ${ms.length}회</h2><span class="note">최근 ${MISS_DAYS}일 · 출석도 결석도 표시 안 된 수업이에요</span></summary><ul class="chkl2">${ms.map(e=>`<li><span><b>${fmt(e.d)} ${t12(e.t)}</b> ${esc(e.s.name)}${e.tmp?' <span class="tag v">☆ 변경·임시</span>':''}</span><span class="acts"><button class="dbtn" data-mk="a|${e.s.id}|${e.d}">출석</button><button class="dbtn" data-mk="b|${e.s.id}|${e.d}|${e.t}">결석·변경</button></span></li>`).join('')}</ul></details>`;
+  if(rs.length)h+=`<details class="alert soft chkd" data-k="r"${chkOpen.r?' open':''}><summary><h2>오래 안 온 학생 ${rs.length}명</h2><span class="note">2주 넘게 출석이 없거나, 최근 4주 결석 3회 이상</span></summary><ul class="chkl2">${rs.map(r=>`<li><span><b>${esc(r.s.name)}</b> — 마지막 출석 ${r.last?`${fmt(r.last)} (${dayDiff(r.last,today())}일 전)`:'없음'}${r.nab?` · 최근 4주 결석 ${r.nab}회`:''}</span><span class="acts"><button class="dbtn" data-rk="${r.s.id}">학생 정보</button></span></li>`).join('')}</ul></details>`;
+  $('#chk').innerHTML=h;bkWarnUpd()}
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('chkd'))chkOpen[d.dataset.k]=d.open},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(b){const [k,id,d,t]=b.dataset.mk.split('|'),s=byId(id);if(!s)return;
+    if(k==='a'){if(change(()=>{if(attended(s,d))return;s.log.push({t:'a',d});const lp=lastPay(s);if(!lp||d>=lp){s.cur.push(d);s.cur.sort()}if(s.since&&d<s.since)s.since=d}))
+      $('#st').textContent=`${s.name} ${fmt(d)} 출석을 기록했어요 · `+$('#st').textContent}
+    else openAbs(s,d,t);return}
+  const r=e.target.closest('[data-rk]');if(r){const s=byId(r.dataset.rk);if(!s)return;view='all';filter='all';$('#q').value=s.name;
+    document.querySelectorAll('#filt button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='all'));render();scrollTo(0,0)}});
 function renderDay(day,ents){
+  renderChk();
   $('#dTitle').textContent=fmt(day)+(day===today()?' 오늘':'')+' 시간표';
   const att=S.students.filter(s=>attended(s,day)).length;
   const nAb=ents.filter(e=>e.ab).length;
@@ -979,7 +1021,7 @@ const WCSS=`.pwf{font-size:11px;font-family:"Malgun Gothic","Apple SD Gothic Neo
 .pc.pt b{color:#5b3fe0}
 #pw{padding:0 1px;margin:0}`;
 /* 원래 시간표 상의 한 주 수업 횟수 (결석·변경 반영 전, 정규 일정만) */
-function weekOrig(mon){let a=0,e=0;for(let i=0;i<7;i++){const dt=parse(mon);dt.setDate(dt.getDate()+i);const d=ymd(dt),w=dt.getDay();
+function weekOrig(mon,nd=7){let a=0,e=0;for(let i=0;i<nd;i++){const dt=parse(mon);dt.setDate(dt.getDate()+i);const d=ymd(dt),w=dt.getDay();
   S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w===w)egAt(s,d,x.t)?e++:a++})})}return {a,e}}
 function weekPrintBody(day){
   const ds=weekDates(day);let rows='';
@@ -1044,11 +1086,16 @@ $('#pNo').onclick=()=>$('#pay').classList.remove('open');
 $('#pOk').onclick=()=>{
   const s=payS;if(!s)return;
   if(!payM){$('#pE').textContent='결제 방법을 골라 주세요.';return}
-  const d=$('#pD').value||today(),a=num($('#pA').value);
+  const d=$('#pD').value||today(),a=num($('#pA').value),m=payM;
   $('#pay').classList.remove('open');
-  change(()=>{const cyc=s.cur.slice(0,s.plan);s.log.push({t:'p',d,m:payM,a,cyc});s.cur=s.cur.slice(s.plan)});
-  $('#st').textContent=`${s.name} ${payM} ${won(a)} 결제를 기록했어요 · `+$('#st').textContent;
+  const go=()=>{change(()=>{const cyc=s.cur.slice(0,s.plan);s.log.push({t:'p',d,m,a,cyc});s.cur=s.cur.slice(s.plan)});
+    $('#st').textContent=`${s.name} ${m} ${won(a)} 결제를 기록했어요 · `+$('#st').textContent};
+  const dup=dupPay(s,d,a);if(dup){ask('같은 결제가 이미 있어요',`${s.name} 학생은 ${dupTxt(dup)} 결제 기록이 이미 있어요. 그래도 하나 더 기록할까요?`,go,'그래도 기록');return}
+  go();
 };
+/* 중복 결제: 같은 날 결제, 또는 7일 안에 같은 금액 결제 */
+function dupPay(s,d,a,skip){return s.log.find(l=>l.t==='p'&&l!==skip&&(l.d===d||(a&&+l.a===a&&Math.abs(dayDiff(l.d,d))<=7)))}
+const dupTxt=p=>`${fmt(p.d)} ${p.m||''} ${p.a!=null?won(p.a):''}`.replace(/\s+/g,' ').trim();
 
 /* 지난 출석 수정: 날짜 변경 · 삭제 · 빠진 출석 추가 */
 let AT=null;
@@ -1078,8 +1125,10 @@ $('#peNo').onclick=()=>$('#peDlg').classList.remove('open');
 $('#peOk').onclick=()=>{const {s,p}=PE,d=$('#peD').value,a=num($('#peA').value);
   if(!d){$('#peE').textContent='결제일을 골라 주세요.';return}
   if(d>today()){$('#peE').textContent='오늘 이후 날짜는 넣을 수 없어요.';return}
-  $('#peDlg').classList.remove('open');
-  if(change(()=>{p.d=d;if(peM)p.m=peM;else delete p.m;if(a)p.a=a;else delete p.a}))$('#st').textContent=`${s.name} 결제를 고쳤어요 · `+$('#st').textContent};
+  $('#peDlg').classList.remove('open');const m=peM;
+  const go=()=>{if(change(()=>{p.d=d;if(m)p.m=m;else delete p.m;if(a)p.a=a;else delete p.a}))$('#st').textContent=`${s.name} 결제를 고쳤어요 · `+$('#st').textContent};
+  const dup=(d!==p.d||a!==+p.a)&&dupPay(s,d,a,p);if(dup){ask('같은 결제가 이미 있어요',`${s.name} 학생은 ${dupTxt(dup)} 결제 기록이 이미 있어요. 그래도 이렇게 고칠까요?`,go,'그래도 저장');return}
+  go()};
 $('#peDel').onclick=()=>{const {s,p}=PE,isLast=s.log.filter(l=>l.t==='p').pop()===p;$('#peDlg').classList.remove('open');
   ask('결제 삭제',`${s.name} 학생의 ${fmt(p.d)} 결제(${p.m||'방법 미기록'}${p.a!=null?' '+won(p.a):''}) 기록을 지울까요?${isLast&&p.cyc&&p.cyc.length?' 마지막 결제라서 이전 회차로 되돌아가요.':''}`,()=>{
     if(change(()=>{s.log.splice(s.log.indexOf(p),1);if(isLast&&Array.isArray(p.cyc))s.cur=p.cyc.concat(s.cur).sort()}))$('#st').textContent=`${s.name} 결제를 지웠어요 · `+$('#st').textContent},'삭제')};
@@ -1159,9 +1208,9 @@ $('#eOk').onclick=()=>{const s=byId(endS);if(!s)return;const d=$('#eD').value||t
   change(()=>{s.end=d;S.extra=S.extra.filter(x=>!(x.sid===s.id&&x.d>d))});$('#st').textContent=`${s.name} 학생을 ${fmt(d)}까지 수강으로 정리했어요`};
 
 /* 통계 */
-function weekSessions(mon){
+function weekSessions(mon,nd=7){
   const out=[];let nAb=0;
-  for(let i=0;i<7;i++){const dt=parse(mon);dt.setDate(dt.getDate()+i);const d=ymd(dt),w=dt.getDay();
+  for(let i=0;i<nd;i++){const dt=parse(mon);dt.setDate(dt.getDate()+i);const d=ymd(dt),w=dt.getDay();
     S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w!==w)return;if(absX(s,d)){nAb++;return}out.push({s,k:'R|'+s.id+'|'+w+'|'+x.t,w,t:x.t,tmp:false,d})})});
     S.extra.forEach(x=>{const s=byId(x.sid);if(s&&x.d===d)out.push({s,k:'T|'+s.id+'|'+w+'|'+x.t,w,t:x.t,tmp:true,d,from:x.from})});
   }
@@ -1457,6 +1506,8 @@ async function msgFallback(kind,s,t){
 }
 async function sendMsg(kind,s){
   const t=payMsg(s);
+  /* 안내 보낸 날짜 기록 (문자·복사 누른 날) */
+  if(s.msg!==today())change(()=>{s.msg=today()});
   if(kind==='c'||(!mobile()&&!APP)){const ok=await copyTxt(t);
     ask(ok?'안내 문구를 복사했어요':'복사하지 못했어요',ok?(kind==='m'?`PC에서는 문자를 바로 보낼 수 없어요. 폰 문자나 PC 카톡에 붙여넣기(Ctrl+V) 해서 보내 주세요.${s.tel?' 보호자 번호: '+s.tel:''}`:'카카오톡에서 보호자 대화방을 열고 붙여넣기(Ctrl+V) 한 뒤 전송해 주세요.'):t,null);return}
   if(APP&&APP.share){copyTxt(t);APP.share(t);return}
@@ -1485,34 +1536,86 @@ const perSes=s=>(s.fee||0)/(s.plan||4);
 function sesProfit(s,eg){const c=incCfg();return Math.max(0,Math.round(perSes(s)*(+c.rate||0)/100)-(eg?(+c.egCut||0):0))}
 function sesEg(s,d){if(s.eg)return true;const w=parse(d).getDay();
   return schedAt(s,d).some(x=>x.w===w&&x.eg)||S.extra.some(x=>x.sid===s.id&&x.d===d&&egOfExtra(s,x))}
-function renderInc(){
-  const base=$('#day').value||today(),td=today(),[wa,wb]=weekRange(base),isNow=td>=wa&&td<=wb,c=incCfg();
-  $('#iTitle').textContent=(isNow?'이번 주':fmt(wa)+' 주')+` 수익 (${fmt(wa)} ~ ${fmt(wb)})`;
-  const per={};let act=0,nA=0,nE=0;
+let incMode='w',incBase=null;
+function incRange(b){b=b||incBase||$('#day').value||today();
+  if(incMode==='w'){const [a,z]=weekRange(b);return {a,z,n:7}}
+  const a=b.slice(0,7)+'-01',dt=parse(a);dt.setMonth(dt.getMonth()+1);dt.setDate(0);const z=ymd(dt);return {a,z,n:+z.slice(8)}}
+/* 기간 [wa,wb]의 실제 수익·출석·결석·변경 */
+function incCalc(wa,wb){const per={};let act=0,nA=0,nE=0,tAb=0,tMv=0,aE=0;
   S.students.forEach(s=>s.log.forEach(l=>{if(l.t!=='a'||l.d<wa||l.d>wb)return;const eg=sesEg(s,l.d),v=sesProfit(s,eg);
     const r=per[s.id]=per[s.id]||{s,n:0,e:0,v:0,ab:0,mv:0};r.n++;if(eg)r.e++;r.v+=v;act+=v;eg?nE++:nA++}));
-  /* 결석 / 다른 주로 변경 (같은 주 안 변경은 옮긴 날의 출석·결석으로 셈) */
-  let tAb=0,tMv=0,aE=0;S.students.forEach(s=>s.abs.forEach(a=>{if(a.d<wa||a.d>wb||attended(s,a.d))return;
+  /* 결석 / 기간 밖으로 변경 (기간 안 변경은 옮긴 날의 출석·결석으로 셈) */
+  S.students.forEach(s=>s.abs.forEach(a=>{if(a.d<wa||a.d>wb||attended(s,a.d))return;
     const mv=a.r==='일정 변경';if(mv&&a.mv&&a.mv>=wa&&a.mv<=wb)return;
     const r=per[s.id]=per[s.id]||{s,n:0,e:0,v:0,ab:0,mv:0};if(mv){r.mv++;tMv++}else{r.ab++;tAb++;if(sesEg(s,a.d))aE++}}));
+  return {per,act,nA,nE,tAb,tMv,aE}}
+function renderInc(){
+  const td=today(),c=incCfg(),{a:wa,z:wb,n:nd}=incRange(),isNow=td>=wa&&td<=wb,W=incMode==='w',U=W?'주':'달';
+  document.querySelectorAll('#iMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===incMode));
+  $('#iNow').textContent='이번 '+U;
+  $('#iTitle').textContent=(isNow?'이번 '+U:W?fmt(wa)+' 주':`${+wa.slice(0,4)}년 ${+wa.slice(5,7)}월`)+` 수익 (${fmt(wa)} ~ ${fmt(wb)})`;
+  const {per,act,nA,nE,tAb,tMv,aE}=incCalc(wa,wb);
   /* 원래 시간표 상의 총 수업 (결석·변경 반영 전, 정규 일정만) */
-  const {a:oA,e:oE}=weekOrig(wa);
+  const {a:oA,e:oE}=weekOrig(wa,nd);
   const sp=(a,e)=>`<small>(일반 ${a} · 일렉 ${e})</small>`;
-  $('#iCnt').innerHTML=`<div>총 수업<b>${oA+oE}회</b>${sp(oA,oE)}</div><div>출석<b>${nA+nE}회</b>${sp(nA,nE)}</div><div>결석<b>${tAb}회</b>${sp(tAb-aE,aE)}</div><div>변경<b>${tMv}회</b><small>다른 주로 옮긴 수업</small></div>`;
+  $('#iCnt').innerHTML=`<div>총 수업<b>${oA+oE}회</b>${sp(oA,oE)}</div><div>출석<b>${nA+nE}회</b>${sp(nA,nE)}</div><div>결석<b>${tAb}회</b>${sp(tAb-aE,aE)}</div><div>변경<b>${tMv}회</b><small>다른 ${U}로 옮긴 수업</small></div>`;
   /* 예상: 실제 + 오늘 이후 아직 출석 안 한 남은 수업 */
-  const ws=weekSessions(wa);
+  const ws=weekSessions(wa,nd);
   let rest=0,nR=0;ws.forEach(e=>{if(e.d<td||attended(e.s,e.d))return;
     const eg=e.tmp?(e.s.eg||(e.from?egAt(e.s,e.from.d,e.from.t):false)):egAt(e.s,e.d,e.t);rest+=sesProfit(e.s,eg);nR++});
   $('#iAct').textContent=won(act);$('#iActN').textContent=`출석한 ${nA+nE}회 기준`;
-  $('#iExp').textContent=won(act+rest);$('#iExpN').textContent=isNow?`실제 + 남은 수업 ${nR}회`:td<wa?`예정 수업 ${nR}회 기준`:'지난 주는 실제와 같아요';
+  $('#iExpL').textContent=(isNow?'이번 '+U:'이 '+U)+' 예상 수익';
+  $('#iExp').textContent=won(act+rest);$('#iExpN').textContent=isNow?`실제 + 남은 수업 ${nR}회`:td<wa?`예정 수업 ${nR}회 기준`:`지난 ${W?'주는':'달은'} 실제와 같아요`;
+  /* 월별: 지난 달과 비교 */
+  $('#iPrevC').hidden=W;if(!W){const pr=incRange(addDaysY(wa,-1)),pv=incCalc(pr.a,pr.z).act,df=act-pv;
+    $('#iPrevL').textContent=`지난 달(${+pr.a.slice(5,7)}월) 실제 수익`;$('#iPrv').textContent=won(pv);
+    $('#iPrvN').textContent=pv?`이 달 실제가 ${df>=0?won(df)+' 많아요':won(-df)+' 적어요'}${isNow?' (아직 진행 중)':''}`:'지난 달 기록 없음'}
   const rows=Object.values(per).sort((a,b)=>b.v-a.v||a.s.name.localeCompare(b.s.name,'ko'));
-  $('#iStu').innerHTML=rows.length?`<table class="t"><thead><tr><th>학생</th><th class="n">출석</th><th class="n">결석</th><th class="n">변경 <span class="note" style="display:inline">(다른 주로)</span></th><th class="n">회당 (일반 / 일렉)</th><th class="n">수익</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.s.name)}</td><td class="n">${r.n}회${r.e?` <span class="note" style="display:inline">(일렉 ${r.e})</span>`:''}</td><td class="n">${r.ab?r.ab+'회':'-'}</td><td class="n">${r.mv?r.mv+'회':'-'}</td><td class="n">${won(sesProfit(r.s,false))}${egAny(r.s)?' / '+won(sesProfit(r.s,true)):''}</td><td class="n">${won(r.v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>합계</td><td class="n">${nA+nE}회</td><td class="n">${tAb}회</td><td class="n">${tMv}회</td><td></td><td class="n">${won(act)}</td></tr></tfoot></table>`:'<div class="empty" style="box-shadow:none;border:0">이 주에 아직 출석·결석 기록이 없어요.</div>';
+  $('#iStu').innerHTML=rows.length?`<table class="t"><thead><tr><th>학생</th><th class="n">출석</th><th class="n">결석</th><th class="n">변경 <span class="note" style="display:inline">(다른 ${U}로)</span></th><th class="n">회당 (일반 / 일렉)</th><th class="n">수익</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.s.name)}</td><td class="n">${r.n}회${r.e?` <span class="note" style="display:inline">(일렉 ${r.e})</span>`:''}</td><td class="n">${r.ab?r.ab+'회':'-'}</td><td class="n">${r.mv?r.mv+'회':'-'}</td><td class="n">${won(sesProfit(r.s,false))}${egAny(r.s)?' / '+won(sesProfit(r.s,true)):''}</td><td class="n">${won(r.v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>합계</td><td class="n">${nA+nE}회</td><td class="n">${tAb}회</td><td class="n">${tMv}회</td><td></td><td class="n">${won(act)}</td></tr></tfoot></table>`:`<div class="empty" style="box-shadow:none;border:0">이 ${U}에 아직 출석·결석 기록이 없어요.</div>`;
   if(document.activeElement!==$('#iRate'))$('#iRate').value=c.rate;if(document.activeElement!==$('#iCut'))$('#iCut').value=(+c.egCut||0).toLocaleString('ko-KR');
 }
+$('#iMode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;incMode=b.dataset.m;renderInc()};
+$('#iPrev').onclick=()=>{const r=incRange();incBase=incMode==='w'?addDaysY(r.a,-7):incRange(addDaysY(r.a,-1)).a;renderInc()};
+$('#iNext').onclick=()=>{const r=incRange();incBase=addDaysY(r.z,1);renderInc()};
+$('#iNow').onclick=()=>{incBase=today();renderInc()};
 $('#iCut').oninput=()=>{const n=num($('#iCut').value);$('#iCut').value=n?n.toLocaleString('ko-KR'):''};
 $('#iSave').onclick=()=>{const rate=+$('#iRate').value,cut=num($('#iCut').value);
   if(!(rate>0&&rate<=100)){ask('비율 확인','수익 비율은 1~100 사이 숫자로 넣어 주세요.',null);return}
   change(()=>{S.cfg=S.cfg.filter(c=>c.id!=='profit');S.cfg.push({id:'profit',rate,egCut:cut||0})})};
+
+/* ===== 백업 파일 (일주일마다 알림) ===== 이 기기에 마지막 저장일 기억 */
+const BK='academy-backup-at',BKS='academy-backup-snooze';
+function bkWarnUpd(){const el=$('#bkWarn');if(!el)return;let at='',sn='';try{at=localStorage.getItem(BK)||'';sn=localStorage.getItem(BKS)||''}catch(e){}
+  const td=today(),need=S.students.length&&(!at||dayDiff(at,td)>=7)&&!(sn&&sn>td);
+  el.innerHTML=need?`<div class="alert soft bkw"><span><b>${at?`백업 파일을 저장한 지 ${dayDiff(at,td)}일 지났어요.`:'아직 백업 파일을 저장한 적이 없어요.'}</b> <span class="note">일주일에 한 번 저장해 두면 실수로 지워도 되살릴 수 있어요.</span></span><button class="pri" data-bk="save">백업 파일 저장</button><button class="dbtn" data-bk="later">3일 뒤 알림</button></div>`:''}
+async function bkSave(msg){const name=`학원출결_백업_${today()}.json`;
+  const ok=await saveFile(name,JSON.stringify({...S,backupAt:today()},null,1),'application/json',msg);
+  if(ok){try{localStorage.setItem(BK,today());localStorage.removeItem(BKS)}catch(e){}bkWarnUpd()}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(!b)return;
+  if(b.dataset.bk==='save')bkSave('#st');else{try{localStorage.setItem(BKS,addDaysY(today(),3))}catch(_){}bkWarnUpd()}});
+$('#bkSave').onclick=()=>bkSave('#bkMsg');
+$('#bkLoad').onclick=()=>$('#bkFile').click();
+$('#bkFile').onchange=async()=>{const f=$('#bkFile').files[0];if(!f)return;const t=await f.text();$('#bkFile').value='';$('#bk').value=t;$('#rs').click()};
+
+/* ===== 파일 저장 (엑셀·백업) ===== */
+async function saveFile(name,data,mime,msg){const say=t=>{if(msg&&$(msg))$(msg).textContent=t};
+  const dl=window.claude&&window.claude.use?await window.claude.use('downloads').catch(()=>null):null;
+  if(dl){try{await dl.save({filename:name,data});say(name+' 파일을 저장했어요.');return true}
+    catch(e){const c=e&&e.code;say(c==='declined'?'저장을 취소했어요.':c==='rate_limited'?'잠시 뒤 다시 눌러 주세요.':c==='host_unavailable'?'이 앱에서는 파일을 저장할 수 없어요. 컴퓨터 브라우저에서 열어 주세요.':'파일을 저장할 수 없어요.');return false}}
+  try{const u=URL.createObjectURL(new Blob([data],{type:mime}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);say(name+' 파일을 저장했어요.');return true}
+  catch(e){say('파일을 저장할 수 없어요.');return false}}
+const csvRow=a=>a.map(v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',');
+const csvOut=rows=>'\ufeff'+rows.map(csvRow).join('\r\n');
+/* ===== 7. 엑셀 저장 (CSV · 엑셀에서 바로 열림) ===== */
+$('#gXls').onclick=()=>{const {f,t,rows}=regData();let N=0;const L=[];
+  rows.forEach(r=>{const all=cycGroups(r.s),P=all.pays||{};all.forEach((g,i)=>{const ds=g.ds.filter(d=>r.att.includes(d)),ps=(P[i]||[]).filter(p=>r.pays.includes(p));
+    if(!ds.length&&!ps.length)return;N=Math.max(N,ds.length);L.push([r.s.name,g.no+'개월차',ds.length,ps.map(p=>`${p.d} ${p.m||''} ${p.a!=null?(+p.a).toLocaleString('ko-KR')+'원':''}`.replace(/\s+/g,' ').trim()).join(' / '),...ds])})});
+  const head=['이름','몇 개월 차','출석 횟수','결제'];for(let i=1;i<=N;i++)head.push('출석 '+i);
+  saveFile(`출석부_${f||'전체'}_${t||today()}.csv`,csvOut([head,...L]),'text/csv',"#gMsg")};
+function revXls(all){const rows=[];S.students.forEach(s=>s.log.forEach(l=>{if(l.t==='p'&&(all||l.d.startsWith(rMonth)))rows.push([l.d,s.name,l.m||'미기록',l.a!=null?+l.a:''])}));
+  rows.sort((a,b)=>a[0].localeCompare(b[0])||a[1].localeCompare(b[1],'ko'));const tot=rows.reduce((a,r)=>a+(+r[3]||0),0);
+  saveFile(`매출_${all?'전체':rMonth}.csv`,csvOut([['결제일','학생','결제 방법','금액'],...rows,['합계','','',tot]]),'text/csv','#rMsg')}
+$('#rXls').onclick=()=>revXls(false);$('#rXlsAll').onclick=()=>revXls(true);
 
 function load(d){if(d&&Array.isArray(d.students))S=norm(d);render();$('#bk').value=JSON.stringify(S)}
 $('#tt').innerHTML=topts('16:00');
