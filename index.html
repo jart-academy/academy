@@ -132,7 +132,7 @@ form.add{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;ali
 label{display:grid;gap:5px;font-size:13px;color:var(--mute);font-weight:500}
 .sched{grid-column:1/-1;background:var(--paper);border-radius:14px;padding:14px}
 .sched h3{font-size:15px;margin:0 0 10px}
-.srow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center}.srow .sge{min-height:0;font-size:14px;white-space:nowrap}.srow .sge:has(input:disabled){opacity:.45}
+.srow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center}.srow .sge{min-height:0;font-size:14px;white-space:nowrap}
 .st{font-size:13px;color:var(--mute);margin-top:12px}
 details{margin-top:12px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
 textarea{width:100%;min-height:120px;font-family:ui-monospace,monospace;font-size:13px}
@@ -1248,11 +1248,11 @@ function slotRow(x={w:1,t:'16:00'}){
   const d=document.createElement('div');d.className='srow';
   d.innerHTML=`<select class="sw" aria-label="요일">${ORDER.map(w=>`<option value="${w}"${w===x.w?' selected':''}>${WD[w]}요일</option>`).join('')}</select>
     <select class="stt" aria-label="시간">${topts(x.t)}</select><label class="chkl sge"><input type="checkbox" class="seg1"${x.eg?' checked':''}> 일렉기타</label><button type="button" class="sm" data-rm>삭제</button>`;
-  d.querySelector('[data-rm]').onclick=()=>d.remove();d.querySelector('.seg1').disabled=$('#nEg').checked;$('#slots').append(d);
+  d.querySelector('[data-rm]').onclick=()=>d.remove();const cb=d.querySelector('.seg1');if($('#nEg').checked)cb.checked=true;cb.onchange=()=>{if(!cb.checked)$('#nEg').checked=false};$('#slots').append(d);
 }
 $('#addSlot').onclick=()=>{const last=[...document.querySelectorAll('#slots .srow')].pop();
   slotRow(last?{w:+last.querySelector('.sw').value,t:last.querySelector('.stt').value}:undefined)};
-$('#nEg').addEventListener('change',()=>{document.querySelectorAll('#slots .seg1').forEach(c=>{c.disabled=$('#nEg').checked})});
+$('#nEg').addEventListener('change',()=>{document.querySelectorAll('#slots .seg1').forEach(c=>{c.checked=$('#nEg').checked})});
 function resetForm(){$('#shWhenBox').hidden=true;delete $('#add').dataset.edit;$('#add').reset();feeSet(null);$('#nJoinT').textContent='';$('#slots').innerHTML='';
   $('#xAtt').innerHTML='';$('#xPrev').textContent='';$('#past').open=false;$('#pastSum').textContent='기존 수강생 등록: 최근 결제와 이번 회차 수업 날짜 입력';
   feeLbl();$('#fTitle').textContent='학생 추가';$('#fSave').textContent='추가';$('#fCancel').hidden=true}
@@ -1331,7 +1331,7 @@ $('#add').addEventListener('submit',e=>{
         if(shWhen==='all'){delete s.sh}
         else{const md=weekRange(today())[0];
           s.sh=(Array.isArray(s.sh)&&s.sh.length?s.sh:[{d:'0000-01-01',sched:s.sched}]).filter(h=>h.d<md);if(!s.sh.length)s.sh=[{d:'0000-01-01',sched:s.sched}];s.sh.push({d:md,sched})}}
-      s.name=name;s.plan=plan;s.note=note;if(tel)s.tel=tel;else delete s.tel;s.fee=fee;s.sched=sched;s.eg=eg;if(adult)s.adult=true;else delete s.adult;if(jn)s.joined=jn;else delete s.joined}
+      s.name=name;s.plan=plan;s.note=note;if(tel)s.tel=tel;else delete s.tel;s.fee=fee;s.sched=sched;if(s.eg&&!eg&&Array.isArray(s.sh)){const md=weekRange(today())[0];s.sh.forEach(h=>{if(h.d<md)h.sched=h.sched.map(x=>({...x,eg:true}))})}s.eg=eg;if(adult)s.adult=true;else delete s.adult;if(jn)s.joined=jn;else delete s.joined}
     else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:[today(),...xd].sort()[0]};if(tel)s.tel=tel;if(adult)s.adult=true;if(jn)s.joined=jn;S.students.push(s)}
     if(pd&&!s.log.some(l=>l.t==='p'&&l.d===pd)){const p={t:'p',d:pd,cyc:[]};if(pa)p.a=pa;if(pm)p.m=pm;s.log.push(p)}
     xd.forEach(d=>{if(!attended(s,d)){s.log.push({t:'a',d});s.cur.push(d)}});
