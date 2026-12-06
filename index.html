@@ -650,8 +650,8 @@ const due=s=>s.cur.length>=s.plan;
 const startOf=s=>[s.since,firstAtt(s)].filter(Boolean).sort()[0]||null;
 const ended=s=>!!s.end&&s.end<today();
 const active=(s,d)=>{const st=startOf(s);return (!st||st<=d)&&(!s.end||d<=s.end)};
-/* 시간표 표시: 등록한 주의 월요일부터 보여줌 (첫 수업·첫 결제 전이어도) */
-const shown=(s,d)=>{const st=startOf(s);return (!st||weekRange(st)[0]<=d)&&(!s.end||d<=s.end)};
+/* 시간표 표시는 수강 시작일(첫 기록일)부터. 그 전 날짜의 정규 수업은 출석도 결석도 아니라 아예 없는 수업 */
+const shown=(s,d)=>active(s,d);
 function schedAt(s,d){if(!Array.isArray(s.sh)||!s.sh.length)return s.sched;let r=s.sh[0].sched;for(const h of s.sh)if(h.d<=d)r=h.sched;return r}
 const attended=(s,day)=>s.log.some(l=>l.t==='a'&&l.d===day);
 const byId=id=>S.students.find(x=>x.id===id);
