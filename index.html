@@ -741,13 +741,16 @@ function weekDates(day){const base=parse(day),mon=new Date(base);mon.setDate(bas
 function weekCell(d,w,hr){const c=[];S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w===w&&+x.t.slice(0,2)===hr)c.push({s,t:x.t,ab:absOf(s,d)})})});
   S.extra.forEach(x=>{const s=byId(x.sid);if(s&&x.d===d&&+x.t.slice(0,2)===hr)c.push({s,t:x.t,tmp:1,from:x.from})});
   return c.sort(entSort).map(e=>({...e,ab:e.ab&&!attended(e.s,d)?e.ab:null}))}
+/* 주간 시간표 줄: 10시~8시. 토요일은 한 칸씩 아래로(9시 수업이 10시 줄에), 다른 요일의 9시 수업은 10시 줄에 함께 */
+const WK_FROM=10,WK_TO=20;
+function weekSlot(d,w,hr){const hs=w===6?(hr===WK_TO?[hr-1,hr]:[hr-1]):(hr===WK_FROM?[hr-1,hr]:[hr]);return hs.flatMap(h=>weekCell(d,w,h))}
 const wkLabel=ds=>`${ds[0].replace(/-/g,'.')}(월) ~ ${ds[6].slice(5).replace('-','.')}(일)`;
 function renderWeek(day){
   const dates=weekDates(day);$('#wRange').textContent=wkLabel(dates);
   let h='<table class="wk"><thead><tr><th style="width:46px">시간</th>'+ORDER.map((w,i)=>`<th class="${dates[i]===today()?'today':''}"><button data-go="${dates[i]}">${WD[w]} <span style="font-weight:400">${fmt(dates[i]).split('(')[0]}</span></button></th>`).join('')+'</tr></thead><tbody>';
-  for(let hr=9;hr<=20;hr++){
+  for(let hr=WK_FROM;hr<=WK_TO;hr++){
     h+=`<tr><td class="h">${hr>12?hr-12:hr}시</td>`+ORDER.map((w,i)=>{
-      const d=dates[i],c=weekCell(d,w,hr);
+      const d=dates[i],c=weekSlot(d,w,hr);
       return '<td>'+c.map(e=>{const ab=e.ab;
         return `<span class="chip${due(e.s)&&!ab?' d':''}${ab?' ab':''}${e.tmp?' st':''}${e.s.eg?' eg':''}" data-sid="${e.s.id}" role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.s.eg?' (일렉기타)':''))} · 눌러서 정보·시간표 수정${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em>${esc(e.s.name)}${e.s.eg?'<i aria-label="일렉기타">E</i>':''}${ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`}).join('')+'</td>';
     }).join('')+'</tr>';
@@ -885,8 +888,8 @@ const WCSS=`.pwh{font:700 17px/1.3 "Malgun Gothic","Apple SD Gothic Neo","Noto S
 #pw{padding:0 1px;margin:0}`;
 function weekPrintBody(day){
   const ds=weekDates(day);let rows='';
-  for(let hr=9;hr<=20;hr++){
-    rows+=`<tr><td class="h">${hr>12?hr-12:hr}시</td>`+ORDER.map((w,i)=>'<td>'+weekCell(ds[i],w,hr).map(e=>
+  for(let hr=WK_FROM;hr<=WK_TO;hr++){
+    rows+=`<tr><td class="h">${hr>12?hr-12:hr}시</td>`+ORDER.map((w,i)=>'<td>'+weekSlot(ds[i],w,hr).map(e=>
       `<span class="pc${e.ab?' pa':''}${e.tmp?' pt':''}${e.s.eg?' pe':''}"><span><b>${e.tmp?'☆':''}${t12(e.t)}</b>${esc(e.s.name)}</span>${e.s.eg?'<i>E</i>':''}${e.ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`).join('')+'</td>').join('')+'</tr>';
   }
   const n=ds.reduce((a,d,i)=>{for(let hr=0;hr<24;hr++)a+=weekCell(d,ORDER[i],hr).filter(e=>!e.ab).length;return a},0);
