@@ -884,7 +884,7 @@ function renderReg(){
   const {f,t,rows}=regData();
   $('#gTitle').textContent='출석부 '+rangeLabel(f,t);
   $('#reg').innerHTML=regTable(rows);
-  $('#gSum').innerHTML=rows.length?regSummary(rows):'';
+  $('#gSum').innerHTML='';$('#gSum').hidden=true;
 }
 function printHtml(auto){
   const {f,t,rows}=regData();
@@ -900,7 +900,7 @@ table.xls{border-collapse:collapse;table-layout:fixed;font-size:11px}.xls th,.xl
 .xls td.xc{font-weight:700}.xls td.xc small{display:block;font-weight:400;font-size:9px}
 .regsum{margin-top:12px;border-top:2px solid #000;padding-top:8px}.empty{padding:20px;text-align:center}`;
   return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>출석부 ${f} ~ ${t}</title><style>${css}</style></head><body>
-<h1>출석부</h1><div class="sub">기간 ${rangeLabel(f,t)} · 출력일 ${today().replace(/-/g,'.')}</div>${regTable(rows)}${rows.length?`<div class="regsum">${regSummary(rows)}</div>`:''}
+<h1>출석부</h1><div class="sub">기간 ${rangeLabel(f,t)} · 출력일 ${today().replace(/-/g,'.')}</div>${regTable(rows)}
 ${auto?'<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script>':''}</body></html>`;
 }
 /* 공통 인쇄: 폰 앱 → PC 앱 창 인쇄 → 인쇄용 파일 저장 → 브라우저 인쇄
