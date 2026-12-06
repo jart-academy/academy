@@ -879,12 +879,12 @@ const WCSS=`.pwf{font-size:11px;font-family:"Malgun Gothic","Apple SD Gothic Neo
 .pwk th{background:#eee;font-size:1.09em;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pwk td.h{width:3.1em;text-align:center;color:#333;font-weight:700}.pwk th.h{width:3.1em}
 .pwk tr{break-inside:avoid;page-break-inside:avoid}
-.pc{display:block;padding:.09em .27em;margin:0 0 .18em;border:1px solid #bbb;border-radius:3px;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pc{display:block;padding:0;margin:0 0 .12em;border:0;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pc b{font-weight:700;margin-right:.27em}
-.pc.pe{border-left:3px solid #e08a00}
+.pc.pe{}
 .pc i{font-style:normal;font-weight:700;font-size:.82em;border:1px solid #e08a00;color:#a65c00;padding:0 .2em;margin-left:.3em;border-radius:3px}
-.pc.pa{color:#777;background:#f2f2f2}.pc.pa span{text-decoration:line-through}.pc.pa small{margin-left:.27em}
-.pc.pt{border:1px dashed #5b3fe0}
+.pc.pa{color:#777}.pc.pa span{text-decoration:line-through}.pc.pa small{margin-left:.27em}
+.pc.pt b{color:#5b3fe0}
 #pw{padding:0 1px;margin:0}`;
 function weekPrintBody(day){
   const ds=weekDates(day);let rows='';
@@ -899,7 +899,9 @@ function weekPrintBody(day){
   /* 확대·축소(zoom) 대신 글자 크기를 줄여서 맞춤 → 인쇄할 때 빈 쪽이 생기지 않음 */
   const W=1080,H=700,m=document.createElement('div');
   m.style.cssText=`position:absolute;left:-99999px;top:0;width:${W}px;visibility:hidden`;document.body.append(m);
-  let fs=11;for(let k=0;k<6;k++){m.innerHTML=`<style>${WCSS}</style><div class="pwf" style="font-size:${fs}px">${inner}</div>`;const h=m.scrollHeight;if(h<=H)break;fs=Math.max(5,Math.floor(fs*H/h*20)/20-.05)}
+  /* 한 장에 들어가는 가장 큰 글자 크기 찾기 (최대 15px) */
+  const fits=f=>{m.innerHTML=`<style>${WCSS}</style><div class="pwf" style="font-size:${f}px">${inner}</div>`;return m.scrollHeight<=H};
+  let lo=5,hi=15,fs=5;if(fits(hi))fs=hi;else{for(let k=0;k<12;k++){const mid=(lo+hi)/2;if(fits(mid)){fs=lo=mid}else hi=mid}fs=Math.floor(fs*10)/10}
   m.remove();
   return `<div class="pwf" style="font-size:${fs}px">${inner}</div>`;
 }
