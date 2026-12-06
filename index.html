@@ -983,12 +983,16 @@ function weekPrintBody(day){
 <table class="pwk"><thead><tr><th class="h">시간</th>${ORDER.map((w,i)=>`<th>${WD[w]} ${fmt(ds[i]).split('(')[0]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
   /* A4 가로 한 장에 들어가도록: 인쇄 폭으로 미리 재서 넘치면 축소 */
   /* 확대·축소(zoom) 대신 글자 크기를 줄여서 맞춤 → 인쇄할 때 빈 쪽이 생기지 않음 */
-  const W=1080,H=735,m=document.createElement('div');
-  m.style.cssText=`position:absolute;left:-99999px;top:0;width:${W}px;visibility:hidden`;document.body.append(m);
-  /* 한 장에 들어가는 가장 큰 글자 크기 찾기 (최대 15px) */
-  const fits=f=>{m.innerHTML=`<style>${WCSS}</style><div class="pwf" style="font-size:${f}px">${inner}</div>`;return m.scrollHeight<=H};
+  /* 인쇄 페이지와 똑같은 별도 문서(iframe)에서 재야 앱 화면 스타일 영향 없이 정확함. A4 가로 - 여백 5mm = 287mm 폭 */
+  const W=1084,H=735,fr=document.createElement('iframe');
+  fr.style.cssText=`position:absolute;left:-99999px;top:0;width:${W}px;height:${H}px;border:0;visibility:hidden`;document.body.append(fr);
+  const doc=fr.contentDocument;doc.open();doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:0}${WCSS}</style></head><body><div class="pwf">${inner}</div></body></html>`);doc.close();
+  const box=doc.querySelector('.pwf'),pcs=[...doc.querySelectorAll('.pc')];
+  /* 한 장에 들어가고, 이름·E·사유(기타 등)가 모두 한 줄에 들어가는 가장 큰 글자 크기 (최대 18px) */
+  const fits=f=>{box.style.fontSize=f+'px';if(doc.documentElement.scrollHeight>H)return false;
+    return pcs.every(e=>e.getBoundingClientRect().height<f*1.18*1.6)};
   let lo=5,hi=18,fs=5;if(fits(hi))fs=hi;else{for(let k=0;k<12;k++){const mid=(lo+hi)/2;if(fits(mid)){fs=lo=mid}else hi=mid}fs=Math.floor(fs*10)/10}
-  m.remove();
+  fr.remove();
   return `<div class="pwf" style="font-size:${fs}px">${inner}</div>`;
 }
 function weekPrintHtml(auto){const ds=weekDates($('#day').value||today());
