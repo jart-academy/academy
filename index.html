@@ -488,6 +488,7 @@ header h1{padding-right:56px}
   <section id="vInc" hidden>
     <h2 class="s" id="iTitle"></h2>
     <div class="sum statg">
+      <div>이번 주 총 수업<b id="iTot">0회</b><small id="iTotN"></small></div>
       <div>실제 수익 (출석 기준)<b id="iAct">0원</b><small id="iActN"></small></div>
       <div>이번 주 예상 수익<b id="iExp">0원</b><small id="iExpN"></small></div>
     </div>
@@ -1445,7 +1446,9 @@ function renderInc(){
     const mv=a.r==='일정 변경';if(mv&&a.mv&&a.mv>=wa&&a.mv<=wb)return;
     const r=per[s.id]=per[s.id]||{s,n:0,e:0,v:0,ab:0,mv:0};if(mv){r.mv++;tMv++}else{r.ab++;tAb++}}));
   /* 예상: 실제 + 오늘 이후 아직 출석 안 한 남은 수업 */
-  let rest=0,nR=0;weekSessions(wa).forEach(e=>{if(e.d<td||attended(e.s,e.d))return;
+  const ws=weekSessions(wa),reg=ws.filter(e=>!e.tmp).length;
+  $('#iTot').textContent=ws.length+'회';$('#iTotN').textContent=`정규 ${reg}회 · 임시·변경 ${ws.length-reg}회${ws.nAb?` · 결석 ${ws.nAb}회 제외`:''}`;
+  let rest=0,nR=0;ws.forEach(e=>{if(e.d<td||attended(e.s,e.d))return;
     const eg=e.tmp?(e.s.eg||(e.from?egAt(e.s,e.from.d,e.from.t):false)):egAt(e.s,e.d,e.t);rest+=sesProfit(e.s,eg);nR++});
   $('#iAct').textContent=won(act);$('#iActN').textContent=`출석 ${nA+nE}회 (일반 ${nA} · 일렉 ${nE}) · 결석 ${tAb}회 · 변경 ${tMv}회`;
   $('#iExp').textContent=won(act+rest);$('#iExpN').textContent=isNow?`실제 + 남은 수업 ${nR}회`:td<wa?`예정 수업 ${nR}회 기준`:'지난 주는 실제와 같아요';
