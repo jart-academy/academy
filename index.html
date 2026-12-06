@@ -257,7 +257,7 @@ input,select,textarea{background:var(--card);border-color:var(--line)}
 .revtop .mnav button{background:rgb(255 255 255/.16);color:#fff}
 .revtop .mnav button:hover{background:rgb(255 255 255/.26)}
 .mb .tr i{background:linear-gradient(90deg,#3460ff,#6aa0ff)}
-.statg>div{position:relative;overflow:hidden}
+.statg>div{position:relative;overflow:hidden}.statg>.egpay::after{background:linear-gradient(90deg,#e08a00,#ffb347)}
 .statg>div::after{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,#3460ff,#6aa0ff)}
 .statg>.rate.lo::after{background:linear-gradient(90deg,#ff4d63,#ff9a7a)}
 .sum .rate i span{background:linear-gradient(90deg,#3460ff,#6aa0ff)}
@@ -505,6 +505,7 @@ header h1{padding-right:56px}
     <div class="sum statg">
       <div>실제 수익 (출석 기준)<b id="iAct">0원</b><small id="iActN"></small></div>
       <div><span id="iExpL">이번 주 예상 수익</span><b id="iExp">0원</b><small id="iExpN"></small></div>
+      <div class="egpay">일렉기타 강사료 지급<b id="iEg">0원</b><small id="iEgN"></small></div>
       <div id="iPrevC" hidden><span id="iPrevL">지난 달 실제 수익</span><b id="iPrv">0원</b><small id="iPrvN"></small></div>
     </div>
     <h2 class="s">학생별 수익</h2>
@@ -1564,8 +1565,11 @@ function renderInc(){
   $('#iCnt').innerHTML=`<div>총 수업<b>${oA+oE}회</b>${sp(oA,oE)}</div><div>출석<b>${nA+nE}회</b>${sp(nA,nE)}</div><div>결석<b>${tAb}회</b>${sp(tAb-aE,aE)}</div><div>변경<b>${tMv}회</b><small>다른 ${U}로 옮긴 수업</small></div>`;
   /* 예상: 실제 + 오늘 이후 아직 출석 안 한 남은 수업 */
   const ws=weekSessions(wa,nd);
-  let rest=0,nR=0;ws.forEach(e=>{if(e.d<td||attended(e.s,e.d))return;
-    const eg=e.tmp?(e.s.eg||(e.from?egAt(e.s,e.from.d,e.from.t):false)):egAt(e.s,e.d,e.t);rest+=sesProfit(e.s,eg);nR++});
+  let rest=0,nR=0,nRE=0;ws.forEach(e=>{if(e.d<td||attended(e.s,e.d))return;
+    const eg=e.tmp?(e.s.eg||(e.from?egAt(e.s,e.from.d,e.from.t):false)):egAt(e.s,e.d,e.t);rest+=sesProfit(e.s,eg);nR++;if(eg)nRE++});
+  /* 일렉기타 강사료: 출석한 일렉기타 수업 횟수 × 회당 금액 */
+  const cut=+c.egCut||0;$('#iEg').textContent=won(nE*cut);
+  $('#iEgN').textContent=`일렉 출석 ${nE}회 × ${won(cut)}${nRE?` · 남은 일렉 ${nRE}회까지 하면 ${won((nE+nRE)*cut)}`:''}`;
   $('#iAct').textContent=won(act);$('#iActN').textContent=`출석한 ${nA+nE}회 기준`;
   $('#iExpL').textContent=(isNow?'이번 '+U:'이 '+U)+' 예상 수익';
   $('#iExp').textContent=won(act+rest);$('#iExpN').textContent=isNow?`실제 + 남은 수업 ${nR}회`:td<wa?`예정 수업 ${nR}회 기준`:`지난 ${W?'주는':'달은'} 실제와 같아요`;
