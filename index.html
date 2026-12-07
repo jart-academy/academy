@@ -548,7 +548,6 @@ header h1{padding-right:56px}
       <div class="w"><label for="nJoin">수강 시작 (선택 · 오래된 학생이면 대략이라도)</label>
         <div class="join2"><input type="month" id="nJoin" aria-label="수강 시작 연월"><input id="nMon" inputmode="numeric" placeholder="또는 몇 개월 차" aria-label="지금 몇 개월 차" autocomplete="off"></div>
         <div class="note" id="nJoinT"></div></div>
-      <label class="chkl w"><input type="checkbox" id="nTop"> <span><b style="font-weight:600">시간표 맨 위에 표시</b> <span class="note" style="display:inline">(같은 시간 학생 중 가장 윗줄)</span></span></label>
       <label class="chkl w"><input type="checkbox" id="nEg"> <span><b style="font-weight:600">일렉기타 수강생</b> <span class="note" style="display:inline">(시간표에 E 표시)</span></span></label>
       <div class="sched"><h3>정규 수업 시간 (월~일, 오전 9시~오후 8시)</h3><div id="slots"></div><button type="button" class="sm" id="addSlot">+ 수업 시간 추가</button>
         <div id="shWhenBox" hidden style="margin-top:12px"><div class="note" style="margin-bottom:6px">수업 시간을 바꿨다면 언제부터 적용할까요?</div>
@@ -715,7 +714,7 @@ const absX=(s,d)=>{const a=absOf(s,d);return a&&(a.r==='일정 변경'||!attende
 const egAny=s=>!!(s.eg||s.sched.some(x=>x.eg));
 function egAt(s,d,t){if(s.eg)return true;const w=parse(d).getDay();return schedAt(s,d).some(x=>x.w===w&&x.t===t&&x.eg)}
 const egOfExtra=(s,x)=>s.eg||(x.from?egAt(s,x.from.d,x.from.t):false);
-/* 같은 시간 안 순서: 맨 위 고정(pri) → 일반 → 일렉 → 이름 */
+/* 같은 시간 안 순서: 맨 위 고정(pri, 요청 시 데이터에 직접 지정) → 일반 → 일렉 → 이름 */
 const entSort=(a,b)=>a.t.localeCompare(b.t)||((a.s.pri||0)-(b.s.pri||0))||(a.eg?1:0)-(b.eg?1:0)||a.s.name.localeCompare(b.s.name,'ko');
 const egTag=s=>s.eg?'<span class="tag eg">일렉</span>':egAny(s)?'<span class="tag eg">일렉 일부</span>':'';
 const egTagE=e=>e.eg?'<span class="tag eg">일렉</span>':'';
@@ -1426,7 +1425,7 @@ let shWhen='all';
 function shWhenSet(v){shWhen=v;$('#shWhen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
 $('#shWhen').onclick=e=>{const b=e.target.closest('[data-v]');if(b)shWhenSet(b.dataset.v)};
 function startEdit(s){
-  resetForm();$('#shWhenBox').hidden=false;shWhenSet(startOf(s)&&startOf(s)<weekRange(today())[0]&&s.log.some(l=>l.t==='a'&&l.d<weekRange(today())[0])?'week':'all');$('#nName').value=s.name;$('#nPlan').value=s.plan;feeLbl();$('#nNote').value=s.note||'';$('#nTel').value=s.tel||'';feeSet(s.fee||null);$('#nEg').checked=!!s.eg;$('#nTop').checked=!!s.pri;$('#nAdult').checked=!!s.adult;$('#nJoin').value=s.joined||'';joinUpd('ym');
+  resetForm();$('#shWhenBox').hidden=false;shWhenSet(startOf(s)&&startOf(s)<weekRange(today())[0]&&s.log.some(l=>l.t==='a'&&l.d<weekRange(today())[0])?'week':'all');$('#nName').value=s.name;$('#nPlan').value=s.plan;feeLbl();$('#nNote').value=s.note||'';$('#nTel').value=s.tel||'';feeSet(s.fee||null);$('#nEg').checked=!!s.eg;$('#nAdult').checked=!!s.adult;$('#nJoin').value=s.joined||'';joinUpd('ym');
   s.sched.forEach(x=>slotRow(x));$('#add').dataset.edit=s.id;
   $('#pastSum').textContent=`이전 기록 추가 (지금 ${s.cur.length}/${s.plan}회 · 필요할 때만)`;
   $('#fTitle').textContent=s.name+' 정보·시간표 수정';$('#fSave').textContent='수정 저장';$('#fCancel').hidden=false;
@@ -1483,7 +1482,7 @@ $('#fCancel').onclick=resetForm;
 $('#nFee').oninput=()=>{const n=num($('#nFee').value);$('#nFee').value=n?n.toLocaleString('ko-KR'):''};
 $('#add').addEventListener('submit',e=>{
   e.preventDefault();const name=$('#nName').value.trim();if(!name)return;
-  const plan=+$('#nPlan').value,note=$('#nNote').value.trim(),tel=$('#nTel').value.trim(),fee=num($('#nFee').value),eg=$('#nEg').checked,adult=$('#nAdult').checked,top=$('#nTop').checked,id=$('#add').dataset.edit,jn=$('#nJoin').value;
+  const plan=+$('#nPlan').value,note=$('#nNote').value.trim(),tel=$('#nTel').value.trim(),fee=num($('#nFee').value),eg=$('#nEg').checked,adult=$('#nAdult').checked,id=$('#add').dataset.edit,jn=$('#nJoin').value;
   if(jn&&!/^\d{4}-\d{2}$/.test(jn)){ask('수강 시작 확인','수강 시작은 2025-03처럼 연-월로 넣어 주세요.',null);return}
   if(jn&&jn>curYM()){ask('수강 시작 확인','수강 시작은 이번 달 이후로 넣을 수 없어요.',null);return}
   const seen=new Set(),sched=[...document.querySelectorAll('#slots .srow')].map(r=>{const o={w:+r.querySelector('.sw').value,t:r.querySelector('.stt').value};if(r.querySelector('.seg1').checked&&!$('#nEg').checked)o.eg=true;return o})
@@ -1497,8 +1496,8 @@ $('#add').addEventListener('submit',e=>{
         if(shWhen==='all'){delete s.sh}
         else{const md=weekRange(today())[0];
           s.sh=(Array.isArray(s.sh)&&s.sh.length?s.sh:[{d:'0000-01-01',sched:s.sched}]).filter(h=>h.d<md);if(!s.sh.length)s.sh=[{d:'0000-01-01',sched:s.sched}];s.sh.push({d:md,sched})}}
-      s.name=name;s.plan=plan;s.note=note;if(tel)s.tel=tel;else delete s.tel;s.fee=fee;s.sched=sched;if(s.eg&&!eg&&Array.isArray(s.sh)){const md=weekRange(today())[0];s.sh.forEach(h=>{if(h.d<md)h.sched=h.sched.map(x=>({...x,eg:true}))})}s.eg=eg;if(adult)s.adult=true;else delete s.adult;if(jn)s.joined=jn;else delete s.joined;if(top)s.pri=-1;else delete s.pri}
-    else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:[today(),...xd].sort()[0]};if(tel)s.tel=tel;if(adult)s.adult=true;if(jn)s.joined=jn;if(top)s.pri=-1;S.students.push(s);if(LREG){const L=leadById(LREG);if(L){L.st='won';L.sid=s.id;L.won=today();delete L.next}}}
+      s.name=name;s.plan=plan;s.note=note;if(tel)s.tel=tel;else delete s.tel;s.fee=fee;s.sched=sched;if(s.eg&&!eg&&Array.isArray(s.sh)){const md=weekRange(today())[0];s.sh.forEach(h=>{if(h.d<md)h.sched=h.sched.map(x=>({...x,eg:true}))})}s.eg=eg;if(adult)s.adult=true;else delete s.adult;if(jn)s.joined=jn;else delete s.joined}
+    else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:[today(),...xd].sort()[0]};if(tel)s.tel=tel;if(adult)s.adult=true;if(jn)s.joined=jn;S.students.push(s);if(LREG){const L=leadById(LREG);if(L){L.st='won';L.sid=s.id;L.won=today();delete L.next}}}
     if(pd&&!s.log.some(l=>l.t==='p'&&l.d===pd)){const p={t:'p',d:pd,cyc:[]};if(pa)p.a=pa;if(pm)p.m=pm;s.log.push(p)}
     xd.forEach(d=>{if(!attended(s,d)){s.log.push({t:'a',d});s.cur.push(d)}});
     s.cur.sort();
