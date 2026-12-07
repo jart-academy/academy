@@ -145,7 +145,7 @@ table.wk{border-collapse:collapse;width:100%;min-width:700px;table-layout:fixed}
 .wk th button{width:100%;min-height:38px;padding:2px;background:transparent;font-weight:700}
 .wk th.today button{background:var(--ink);color:var(--bg)}
 .wk td.h{width:58px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px}
-.chip{display:block;font-size:13px;line-height:1.3;padding:4px 7px;border-radius:8px;background:var(--blueBg);color:var(--ink);margin-bottom:4px;overflow-wrap:anywhere}
+.chip{display:block;font-size:13px;line-height:1.3;padding:4px 7px;border-radius:8px;background:transparent;color:var(--ink);margin-bottom:4px;overflow-wrap:anywhere}
 .chip em{font-style:normal;color:var(--blue);font-weight:700;font-variant-numeric:tabular-nums;margin-right:4px}
 .chip.d{background:var(--redBg)}.chip.d em{color:var(--red)}
 /* 학생 폼 */
@@ -274,7 +274,7 @@ input,select,textarea{background:var(--card);border-color:var(--line)}
 .sum .rate i span{background:linear-gradient(90deg,#3460ff,#6aa0ff)}
 .sum .rate.lo i span{background:linear-gradient(90deg,#ff4d63,#ff9a7a)}
 .wk th.today button{background:var(--blue);color:#fff}
-.chip{background:var(--blueBg)}
+.chip{background:transparent}
 .reg th,.t th{color:var(--mute)}
 .reg td.cnt{color:var(--blue)}
 #formSec{border-top:4px solid var(--blue)}
@@ -371,8 +371,8 @@ header h1{padding-right:56px}
 .chip.ab em{color:var(--mute)}
 .chip.ab small{text-decoration:none;display:inline-block;margin-left:3px}
 .chip.st{background:var(--vioBg);outline:1px dashed var(--vio);outline-offset:-1px}.chip.st em{color:var(--vio)}
-.chip.eg{}
-.chip i{font-style:normal;font-size:11px;font-weight:700;color:var(--mute);margin-left:3px}
+.chip.eg{box-shadow:inset 3px 0 0 #f0a020}
+.chip i{font-style:normal;font-size:11px;font-weight:700;color:light-dark(#a65c00,#ffc266);margin-left:3px}
 .chip.d.st{background:var(--redBg)}
 #absDlg h4{margin:14px 0 4px;font-size:14px;color:var(--mute);font-weight:500}
 #aMode{width:100%;margin:8px 0 2px}#aMode button{flex:1}
@@ -389,7 +389,7 @@ header h1{padding-right:56px}
 @media(min-width:900px){.wk .chip{font-size:12.5px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;padding:4px 5px}}
 .wk .chip em{margin-right:2px}
 .wk td{padding:5px 4px}.wk td.h{width:46px;padding-left:6px}.wk th:first-child{width:46px!important}.chip.ab small{margin-left:2px;font-size:11px}
-.chip i{display:inline-block;min-width:15px;padding:0 3px;border-radius:4px;background:transparent;border:1px solid currentColor;text-align:center;font-size:10.5px;line-height:15px;vertical-align:1px}
+.chip i{display:inline-block;min-width:15px;padding:0 3px;border-radius:4px;background:light-dark(#ffe2b0,#4a3410);text-align:center;font-size:10.5px;line-height:15px;vertical-align:1px}
 #pw{display:none}
 @media print{body.pw>*:not(#pw){display:none!important}body.pw #pw{display:block!important}}
 @media print{body{background:#fff}#reg,.regsum{box-shadow:none!important;padding:0!important}header,.bar,#alert,#formSec,.regbar,#gMsg,#vDay,#vWeek,#vAll,#vRev{display:none!important}#vReg{display:block!important}}
@@ -442,7 +442,7 @@ header h1{padding-right:56px}
   <section id="vWeek" hidden>
     <h2 class="s">주간 시간표 <span class="note" id="wRange" style="font-weight:500"></span></h2>
     <div class="regbar" style="margin-bottom:8px"><button class="pri" id="wPrint">주간 시간표 인쇄</button><span class="note" id="wMsg"></span></div>
-    <p class="note" style="margin-top:-6px">요일을 누르면 그 요일의 하루 시간표로 이동해요. 이름을 누르면 그 학생의 정보·시간표 수정 화면으로 가요. ☆는 임시·일정 변경 수업, E는 일렉기타 수업이에요.</p>
+    <p class="note" style="margin-top:-6px">요일을 누르면 그 요일의 하루 시간표로 이동해요. 이름을 누르면 그 학생의 정보·시간표 수정 화면으로 가요. ☆는 임시·일정 변경 수업, 주황 줄과 E는 일렉기타 수업이에요.</p>
     <div class="scroll" id="week"></div>
   </section>
 
@@ -1067,7 +1067,7 @@ const WCSS=`.pwf{font-size:11px;font-family:"Malgun Gothic","Apple SD Gothic Neo
 .pc{display:block;padding:0 0 0 2.4em;margin:0;border:0;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pc b{font-weight:700;margin-right:.27em}
 .pc.pe{}
-.pc i{font-style:normal;font-weight:700;font-size:.82em;border:1px solid #666;color:#333;padding:0 .2em;margin-left:.3em;border-radius:3px;line-height:1}
+.pc i{font-style:normal;font-weight:700;font-size:.82em;border:1px solid #e08a00;color:#a65c00;padding:0 .2em;margin-left:.3em;border-radius:3px;line-height:1}
 .pc.pa{color:#777}.pc.pa span{text-decoration:line-through}.pc.pa small{margin-left:.27em}
 .pc.pt b{color:#5b3fe0}
 #pw{padding:0 1px;margin:0}`;
