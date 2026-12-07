@@ -896,7 +896,7 @@ function renderWeek(day){
     h+=`<tr><td class="h">${wkLab(hr)}</td>`+ORDER.map((w,i)=>{
       const d=dates[i],c=weekSlot(d,w,hr);
       return '<td>'+c.map(e=>{const ab=e.ab;
-        return `<span class="chip${due(e.s)&&!ab?' d':''}${ab?' ab':''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 눌러서 정보·시간표 수정${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em>${esc(e.s.name)}${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`}).join('')+'</td>';
+        return `<span class="chip${ab?' ab':''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 눌러서 정보·시간표 수정${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em>${esc(e.s.name)}${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`}).join('')+'</td>';
     }).join('')+'</tr>';
   }
   $('#week').innerHTML=h+'</tbody></table>';
