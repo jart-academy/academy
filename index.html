@@ -53,6 +53,8 @@ details.chkd>summary h2::after{content:" ▾";font-size:13px}details.chkd[open]>
 .ldbox{max-width:560px!important;max-height:calc(100vh - 32px);overflow:auto}.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.lgrid .w{grid-column:1/-1}.lgrid select,.lgrid textarea{width:100%}
 @media (max-width:520px){.lgrid{grid-template-columns:1fr}}
 .row.lead .nm .tag.st{background:var(--vioBg);color:var(--vio)}
+.nmb{all:unset;cursor:pointer;font:inherit;font-weight:700;color:inherit;border-radius:6px;padding:0 3px;margin:0 -3px;text-decoration:underline dotted 1.5px;text-decoration-color:var(--line);text-underline-offset:4px}
+.nmb:hover{color:var(--blue);background:var(--blueBg);text-decoration-color:var(--blue)}.nmb:focus-visible{outline:2px solid var(--blue)}
 .incset{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}.incset input{width:5.5em;min-height:36px;text-align:right}
 #iStu td.n,#iStu th.n{text-align:right}#iStu tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .statg>div{padding:16px 18px}.statg b{font-size:30px}
@@ -840,16 +842,16 @@ function renderDay(day,ents){
     if(e.lead)return leadRow(e.lead);
     const s=e.s,on=attended(s,day);
     if(e.ab&&(!on||e.ab.r==='일정 변경'))return `<div class="row abs${e.eg?' eg':''}"><div>
-      <div class="nm"><b>${esc(s.name)}</b> ${egTagE(e)} <span class="tag ab">${e.ab.r==='일정 변경'?'일정 변경':'결석'}</span></div>
+      <div class="nm"><button type="button" class="nmb" data-ed="${s.id}" title="눌러서 정보·시간표 수정">${esc(s.name)}</button> ${egTagE(e)} <span class="tag ab">${e.ab.r==='일정 변경'?'일정 변경':'결석'}</span></div>
       <div class="note">${esc(absTxt(e.ab))}</div>${miniDots(s)}</div>
       <div class="acts"><button data-a="unabs" data-id="${s.id}" data-d="${day}">${e.ab.r==='일정 변경'?'변경 취소':'결석 취소'}</button></div></div>`;
     const x=e.rec?'':e.tmp?`<button class="sm" data-a="untmp" data-x="${e.tmp}" aria-label="${esc(s.name)} ${e.from?'일정 변경':'임시 등록'} 취소">${e.from?'변경 취소':'임시 취소'}</button>`
       :`<button class="sm" data-a="abs" data-id="${s.id}" data-t="${e.t}" aria-label="${esc(s.name)} 결석·일정 변경">결석·변경</button>`;
     const st=e.rec?'<span class="tag st">☆ 출석 기록</span>':e.tmp?(e.from?`<span class="tag st">☆ 변경</span>`:'<span class="tag st">☆ 임시</span>'):'';
     return `<div class="row${due(s)?' due':''}${on?' on':''}${e.tmp||e.rec?' tmp':''}${e.eg?' eg':''}"><div>
-      <div class="nm">${esc(s.name)} ${st} ${egTagE(e)} ${tagOf(s)}</div>
+      <div class="nm"><button type="button" class="nmb" data-ed="${s.id}" title="눌러서 정보·시간표 수정">${esc(s.name)}</button> ${st} ${egTagE(e)} ${tagOf(s)}</div>
       ${e.rec?'<div class="note">정규 요일이 아닌 날 출석 (시간은 정규 수업 시간으로 표시)</div>':''}${e.from?`<div class="note">원래 ${fmt(e.from.d)} ${t12(e.from.t)} 수업</div>`:''}${s.note?`<div class="note">${esc(s.note)}</div>`:''}${miniDots(s)}</div>${actBtns(s,day,x)}</div>`}).join('')}</div></div>`).join('');
-  if(loose.length)h+=`<div class="slot"><div class="tm" style="font-size:15px">시간표 외</div><div class="ppl">${loose.map(s=>`<div class="row on"><div><div class="nm">${esc(s.name)} ${egTag(s)} ${tagOf(s)}</div>${miniDots(s)}</div>${actBtns(s,day)}</div>`).join('')}</div></div>`;
+  if(loose.length)h+=`<div class="slot"><div class="tm" style="font-size:15px">시간표 외</div><div class="ppl">${loose.map(s=>`<div class="row on"><div><div class="nm"><button type="button" class="nmb" data-ed="${s.id}" title="눌러서 정보·시간표 수정">${esc(s.name)}</button> ${egTag(s)} ${tagOf(s)}</div>${miniDots(s)}</div>${actBtns(s,day)}</div>`).join('')}</div></div>`;
   if(!h)h=`<div class="empty">${WD[parse(day).getDay()]}요일에 잡힌 수업이 없어요.<br>${S.students.length?'‘전체 학생 → 기록 → 정보·시간표 수정’에서 정규 수업 시간을 넣거나, 아래에서 임시 등록하세요.':'아래 ‘학생 추가’에서 학생과 수업 시간을 입력해 주세요.'}</div>`;
   $('#dayList').innerHTML=h;
   renderHits();
@@ -1694,7 +1696,7 @@ function leadTodo(){const td=today(),T=[],C=[];
 function leadBadge(){const {T,C}=leadTodo(),n=T.length+C.length,b=$('#leadCnt');if(b){b.hidden=!n;b.textContent=n}}
 function whoTxt(l){return [l.adult?'성인':'학생',l.age].filter(Boolean).join(' ')}
 function leadRow(l){return `<div class="row tmp lead${l.subj==='일렉'?' eg':''}"><div>
-  <div class="nm">${esc(l.name)} <span class="tag st">☆ 체험</span> <span class="tag">${esc(l.subj)}</span>${l.st==='tried'?' <span class="tag o">체험 완료</span>':''}</div>
+  <div class="nm"><button type="button" class="nmb" data-ld="edit|${l.id}" title="눌러서 상담 카드 수정">${esc(l.name)}</button> <span class="tag st">☆ 체험</span> <span class="tag">${esc(l.subj)}</span>${l.st==='tried'?' <span class="tag o">체험 완료</span>':''}</div>
   <div class="note">${esc(whoTxt(l))} · 경험 ${esc(l.exp||'-')}${l.tel?' · '+esc(l.tel):''}${l.memo?' · '+esc(l.memo):''}</div></div>
   <div class="acts">${l.st==='trial'?`<button class="chk" data-ld="tried|${l.id}">체험 완료</button>`:''}<button class="sm" data-ld="edit|${l.id}">상담 카드</button></div></div>`}
 function leadCard(l){const td=today(),b=(k,t,c='dbtn')=>`<button class="${c}" data-ld="${k}|${l.id}">${t}</button>`;let a='';
@@ -1766,6 +1768,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ld]');if(!
     if(l.memo)$('#nNote').value=l.memo;$('#formSec').scrollIntoView({behavior:'smooth',block:'start'});
     $('#st').textContent=`${l.name} 정보를 학생 추가 칸에 넣었어요. 요금과 수업 시간을 고르고 ‘추가’를 눌러 주세요 · `+$('#st').textContent}});
 
+/* 하루 시간표: 이름 누르면 정보·시간표 수정 화면 */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!b)return;const s=byId(b.dataset.ed);if(s)startEdit(s)});
 function load(d){if(d&&Array.isArray(d.students))S=norm(d);render();$('#bk').value=JSON.stringify(S)}
 $('#tt').innerHTML=topts('16:00');
 if(APP){
