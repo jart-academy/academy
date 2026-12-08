@@ -371,6 +371,9 @@ header h1{padding-right:56px}
 .chip.ab em{color:var(--mute)}
 .chip.ab small{text-decoration:none;display:inline-block;margin-left:3px}
 .chip.st{background:var(--vioBg);outline:1px dashed var(--vio);outline-offset:-1px}.chip.st em{color:var(--vio)}
+.wk .hold{border:1.5px dashed var(--mute);border-radius:10px;padding:6px 5px 2px;background:light-dark(#f4f4f6,#25252b)}
+.wk .hold .hh{font-size:12px;font-weight:700;color:var(--mute);margin:0 2px 4px}.wk .chip.hd{color:var(--mute)}.wk .chip.hd small{display:block;font-size:11px;opacity:.85}
+.tag.hd{background:light-dark(#e9e9ee,#33333a);color:var(--mute)}.row.held{opacity:.75}
 .chip.eg{box-shadow:inset 3px 0 0 #f0a020}
 .chip i{font-style:normal;font-size:11px;font-weight:700;color:light-dark(#a65c00,#ffc266);margin-left:3px}
 .chip.d.st{background:var(--redBg)}
@@ -457,7 +460,7 @@ header h1{padding-right:56px}
     <div class="bar">
       <label style="flex:1 1 180px">검색<input id="q" placeholder="학생 이름"></label>
       <div class="seg" role="group" aria-label="필터" id="filt">
-        <button data-f="all" aria-pressed="true">전체</button><button data-f="due" aria-pressed="false">결제 필요</button><button data-f="no" aria-pressed="false">이날 미출석</button><button data-f="eg" aria-pressed="false">일렉기타</button><button data-f="end" aria-pressed="false">수강 종료</button>
+        <button data-f="all" aria-pressed="true">전체</button><button data-f="due" aria-pressed="false">결제 필요</button><button data-f="no" aria-pressed="false">이날 미출석</button><button data-f="eg" aria-pressed="false">일렉기타</button><button data-f="hold" aria-pressed="false">보류</button><button data-f="end" aria-pressed="false">수강 종료</button>
       </div>
     </div>
     <div class="list" id="list"></div>
@@ -643,6 +646,12 @@ header h1{padding-right:56px}
   <label style="margin-top:12px">마지막 수업일<input type="date" id="eD"></label>
   <div class="acts"><button id="eNo">취소</button><button class="pri" id="eOk">수강 종료</button></div>
 </div></div>
+<div class="dlg" id="hdDlg" role="dialog" aria-modal="true" aria-labelledby="hdT"><div>
+  <h3 id="hdT"></h3><p class="note" id="hdN" style="margin:0"></p>
+  <label style="margin-top:12px" id="hdDl">보류 시작일<input type="date" id="hdD"></label>
+  <label id="hdMl">메모 (선택)<input id="hdM" maxlength="30" placeholder="예: 한 달 휴식, 1월 복귀 예정"></label>
+  <div class="acts"><button id="hdNo">취소</button><button class="pri" id="hdOk">보류</button></div>
+</div></div>
 <div class="dlg" id="thDlg" role="dialog" aria-modal="true" aria-labelledby="thT"><div>
   <h3 id="thT">화면 테마</h3>
   <h4>색상</h4><div class="pals" id="thPals"></div>
@@ -724,7 +733,10 @@ const startOf=s=>[s.since,firstAtt(s)].filter(Boolean).sort()[0]||null;
 const ended=s=>!!s.end&&s.end<today();
 const active=(s,d)=>{const st=startOf(s);return (!st||st<=d)&&(!s.end||d<=s.end)};
 /* 시간표 표시는 수강 시작일(첫 기록일)부터. 그 전 날짜의 정규 수업은 출석도 결석도 아니라 아예 없는 수업 */
-const shown=(s,d)=>active(s,d);
+/* 보류(한동안 쉼·일정 미정): s.hold={d:시작일,m:메모}, 지난 보류 기록은 s.holds=[{d,e,m}] (e=복귀일) */
+const held=(s,d)=>!!(s.hold&&s.hold.d<=d)||(s.holds||[]).some(h=>h.d<=d&&d<h.e);
+const holdIn=(a,b)=>S.students.filter(s=>!ended(s)&&((s.hold&&s.hold.d<=b)||(s.holds||[]).some(h=>h.d<=b&&h.e>a))).sort((x,y)=>x.name.localeCompare(y.name,'ko'));
+const shown=(s,d)=>active(s,d)&&!held(s,d);
 function schedAt(s,d){if(!Array.isArray(s.sh)||!s.sh.length)return s.sched;let r=s.sh[0].sched;for(const h of s.sh)if(h.d<=d)r=h.sched;return r}
 const attended=(s,day)=>s.log.some(l=>l.t==='a'&&l.d===day);
 const byId=id=>S.students.find(x=>x.id===id);
@@ -746,7 +758,7 @@ function miniDots(s){
   for(let i=0;i<s.plan;i++)h+=`<i class="${i<n?'on':''}${i===s.plan-1?' last':''}"></i>`;
   return `<div class="mini" aria-label="${n}/${s.plan}회">${h}<b>${n}/${s.plan}회${n>s.plan?' · 초과 '+(n-s.plan):''}</b></div>`;
 }
-function tagOf(s){const n=s.cur.length;return n>s.plan?'<span class="tag r">결제 회차 지남 +'+(n-s.plan)+'회</span>':due(s)?'<span class="tag r">결제 필요</span>':n===s.plan-1?'<span class="tag b">다음 수업이 결제 회차</span>':''}
+function tagOf(s){const n=s.cur.length;return n>s.plan?'<span class="tag r">결제 회차 지남 +'+(n-s.plan)+'회</span>':due(s)?'<span class="tag r">결제 필요</span>':n===s.plan-1&&!s.hold?'<span class="tag b">다음 수업이 결제 회차</span>':''}
 function actBtns(s,day,extra=''){
   const on=attended(s,day);
   return `<div class="acts"><button class="chk" data-a="chk" data-id="${s.id}" aria-pressed="${on}">${on?'✓ 출석함':'출석'}</button>
@@ -783,7 +795,7 @@ function render(){
   const dues=st.filter(s=>due(s)&&!ended(s));$('#sDue').textContent=dues.length;
   const over=dues.filter(s=>s.cur.length>s.plan),just=dues.filter(s=>s.cur.length===s.plan);
   msgBarUpd(over.length);$('#payCnt').hidden=!dues.length;$('#payCnt').textContent=dues.length;
-  const soon=st.filter(s=>!ended(s)&&s.plan>1&&s.cur.length===s.plan-1).map(s=>({s,nx:nextClass(s)})).sort((a,b)=>(a.nx?a.nx.d+a.nx.t:'9')<(b.nx?b.nx.d+b.nx.t:'9')?-1:1);
+  const soon=st.filter(s=>!ended(s)&&!s.hold&&s.plan>1&&s.cur.length===s.plan-1).map(s=>({s,nx:nextClass(s)})).sort((a,b)=>(a.nx?a.nx.d+a.nx.t:'9')<(b.nx?b.nx.d+b.nx.t:'9')?-1:1);
   $('#soon').innerHTML=soon.length?`<div class="alert soon" role="status"><h2>다음 수업이 결제 회차인 학생 ${soon.length}명</h2><ul>${soon.map(({s,nx})=>`<li><b>${esc(s.name)}</b> — ${s.cur.length}/${s.plan}회 · 다음 수업 ${nx?`<b>${fmt(nx.d)} ${t12(nx.t)}</b>`:'시간표 없음'}</li>`).join('')}</ul></div>`:'';
   if(!dues.length&&!soon.length)$('#soon').innerHTML='<div class="empty">지금 결제할 학생도, 곧 결제 회차가 되는 학생도 없어요.</div>';
   const lastBtn=s=>`<button class="dbtn" data-att="${s.id}|${s.cur[s.cur.length-1]}" title="눌러서 날짜 수정">${fmt(s.cur[s.cur.length-1])}</button>`;
@@ -812,7 +824,7 @@ function missedList(){const td=today(),out=[],seen=new Set();
       seen.add(s.id+d);out.push({s,d,t:x.t,tmp:1})})}
   return out.sort((a,b)=>b.d.localeCompare(a.d)||a.t.localeCompare(b.t)||a.s.name.localeCompare(b.s.name,'ko'))}
 function riskList(){const td=today(),lim=addDaysY(td,-14),m4=addDaysY(td,-28),out=[];
-  S.students.forEach(s=>{if(s.end||!s.sched.length)return;const st=startOf(s);if(!st||st>lim)return;
+  S.students.forEach(s=>{if(s.end||s.hold||!s.sched.length)return;const st=startOf(s);if(!st||st>lim)return;
     const att=s.log.filter(l=>l.t==='a').map(l=>l.d).sort(),last=att[att.length-1]||null;
     const nab=s.abs.filter(a=>a.r!=='일정 변경'&&a.d>=m4&&a.d<td&&!attended(s,a.d)).length;
     if(!last||last<lim||nab>=3)out.push({s,last,nab})});
@@ -881,7 +893,12 @@ function weekCell(d,w,hr){const c=[];S.students.forEach(s=>{if(shown(s,d))schedA
   leadEnts(d).forEach(e=>{if(+e.t.slice(0,2)===hr)c.push(e)});
   return c.sort(entSort).map(e=>({...e,ab:e.ab&&!e.tmp?absX(e.s,d):null}))}
 /* 주간 시간표 줄: 10시~8시. 토요일은 한 칸씩 아래로(9시 수업이 10시 줄에), 다른 요일의 9시 수업은 10시 줄에 함께 */
-const WK_FROM=10,WK_TO=19;
+const WK_FROM=10,WK_TO=19,HOLD_HR=17; /* 보류 명단: 일요일 6시·7시 칸(합쳐서) */
+function holdBox(hl,pr){const it=hl.map(s=>{const sd=s.hold?s.hold.d:(s.holds||[]).slice(-1)[0].d;
+    return pr?`<span class="pc ph"><span>${esc(s.name)}</span>${egAny(s)?'<i>E</i>':''}<small>${fmt(sd).split('(')[0]}~</small></span>`
+      :`<span class="chip hd" data-sid="${s.id}" role="button" tabindex="0" title="${esc(s.name)} · 보류 ${fmt(sd)}부터${s.hold&&s.hold.m?' · '+esc(s.hold.m):''} · 눌러서 정보·시간표 수정">${esc(s.name)}${egAny(s)?'<i aria-label="일렉기타">E</i>':''}<small>${fmt(sd).split('(')[0]}~${s.hold&&s.hold.m?' '+esc(s.hold.m):''}</small></span>`}).join('');
+  return pr?`<div class="phold"><div class="phh">보류 · 일정 미정 ${hl.length}명</div>${it||'<span class="pc ph" style="color:#999">없음</span>'}</div>`
+    :`<div class="hold"><div class="hh">보류 · 일정 미정 <b>${hl.length}명</b></div>${it||'<span class="note">없음</span>'}</div>`}
 /* 줄: 10·11·12·2·3·…·8시 (1시 줄 없음). 토: 한 칸 아래로(9시→10시 줄) · 일: 그대로 · 월~금: 줄 이름 = 수업 시간 (1시 수업은 12시 줄)
    첫 줄보다 이른 수업은 첫 줄, 마지막 줄보다 늦은 수업은 마지막 줄에 함께 */
 /* 월~금은 줄 이름과 수업 시간이 같게: 10·11·12시는 그대로, 1시 수업은 12시 줄, 2시부터는 같은 이름 줄 */
@@ -892,11 +909,13 @@ const wkLabel=ds=>`${ds[0].replace(/-/g,'.')}(월) ~ ${ds[6].slice(5).replace('-
 function renderWeek(day){
   const dates=weekDates(day);$('#wRange').textContent=wkLabel(dates);
   let h='<table class="wk"><thead><tr><th style="width:46px">시간</th>'+ORDER.map((w,i)=>`<th class="${dates[i]===today()?'today':''}"><button data-go="${dates[i]}">${WD[w]} <span style="font-weight:400">${fmt(dates[i]).split('(')[0]}</span></button></th>`).join('')+'</tr></thead><tbody>';
+  const hl=holdIn(dates[0],dates[6]);
   for(let hr=WK_FROM;hr<=WK_TO;hr++){
     h+=`<tr><td class="h">${wkLab(hr)}</td>`+ORDER.map((w,i)=>{
-      const d=dates[i],c=weekSlot(d,w,hr);
-      return '<td>'+c.map(e=>{const ab=e.ab;
-        return `<span class="chip${ab?' ab':''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 눌러서 정보·시간표 수정${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em>${esc(e.s.name)}${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`}).join('')+'</td>';
+      const d=dates[i],hb=w===0&&(hr===HOLD_HR||hr===HOLD_HR+1);if(w===0&&hr===HOLD_HR+1)return '';
+      const c=hb?weekSlot(d,w,hr).concat(weekSlot(d,w,hr+1)):weekSlot(d,w,hr);
+      return (hb?'<td rowspan="2" class="hcell">':'<td>')+c.map(e=>{const ab=e.ab;
+        return `<span class="chip${ab?' ab':''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 눌러서 정보·시간표 수정${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em>${esc(e.s.name)}${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`}).join('')+(hb?holdBox(hl,false):'')+'</td>';
     }).join('')+'</tr>';
   }
   $('#week').innerHTML=h+'</tbody></table>';
@@ -909,6 +928,7 @@ function renderAll(day){
   if(filter==='no')rows=rows.filter(s=>!attended(s,day)&&active(s,day));
   if(filter==='end')rows=rows.filter(ended);
   if(filter==='eg')rows=rows.filter(egAny);
+  if(filter==='hold')rows=rows.filter(s=>s.hold&&!ended(s));
   rows.sort((a,b)=>ended(a)-ended(b)||(due(b)&&!ended(b))-(due(a)&&!ended(a))||a.name.localeCompare(b.name,'ko'));
   if(!st.length){$('#list').innerHTML='<div class="empty">아직 학생이 없어요. 아래 ‘학생 추가’에서 명단을 입력해 주세요.</div>';return}
   if(!rows.length){$('#list').innerHTML='<div class="empty">조건에 맞는 학생이 없어요.</div>';return}
@@ -919,10 +939,11 @@ function renderAll(day){
       dots+=`<span class="${cls}"${i<n?` data-att="${s.id}|${s.cur[i]}" role="button" tabindex="0" title="${fmt(s.cur[i])} · 눌러서 수정"`:''}>${i<n?fmt(s.cur[i]).split('(')[0]:i+1}</span>`;
     }
     const more=open.has(s.id)?`<div class="more hist">${histHtml(s)}
-      <div class="acts" style="justify-content:flex-start;margin-top:12px"><button data-a="edit" data-id="${s.id}">정보·시간표 수정</button>${s.end?`<button data-a="resume" data-id="${s.id}">수강 재개</button>`:`<button data-a="end" data-id="${s.id}">수강 종료</button>`}<button data-a="del" data-id="${s.id}">학생 삭제</button></div></div>`:'';
+      <div class="acts" style="justify-content:flex-start;margin-top:12px"><button data-a="edit" data-id="${s.id}">정보·시간표 수정</button>${s.end?'':s.hold?`<button data-a="unhold" data-id="${s.id}">보류 해제 (복귀)</button>`:`<button data-a="hold" data-id="${s.id}">보류 (일정 미정)</button>`}${s.end?`<button data-a="resume" data-id="${s.id}">수강 재개</button>`:`<button data-a="end" data-id="${s.id}">수강 종료</button>`}<button data-a="del" data-id="${s.id}">학생 삭제</button></div></div>`:'';
     const endTag=s.end?`<span class="tag r" style="background:var(--mute)">수강 종료 ${fmt(s.end).split('(')[0]}${ended(s)?'':' 예정'}</span>`:'';
-    return `<div class="row${due(s)&&!ended(s)?' due':''}${on?' on':''}${ended(s)?' ended':''}">
-      <div><div class="nm">${esc(s.name)} <span class="tag">${PLAN[s.plan]||s.plan+'회'}</span> ${egTag(s)} ${endTag||tagOf(s)}</div>
+    const hdTag=s.hold&&!ended(s)?`<span class="tag hd">보류 ${fmt(s.hold.d).split('(')[0]}~${s.hold.m?' · '+esc(s.hold.m):''}</span> `:'';
+    return `<div class="row${due(s)&&!ended(s)?' due':''}${on?' on':''}${ended(s)?' ended':''}${s.hold&&!ended(s)?' held':''}">
+      <div><div class="nm">${esc(s.name)} <span class="tag">${PLAN[s.plan]||s.plan+'회'}</span> ${egTag(s)} ${hdTag}${endTag||tagOf(s)}</div>
       <div class="note">${(()=>{const t=tenure(s);return t?`<span class="dur">${t.txt}</span> (${t.range}) · `:''})()}${s.plan===12?'3개월 수강료':'월 수강료'} ${s.fee?won(s.fee):'미입력'} · ${esc(schedText(s)||'정규 시간 없음')}${s.note?' · '+esc(s.note):''}</div>
       <div class="note">출석률 이번 주 ${rateTxt(rateOf(s,...weekRange(today())))} · 이번 달 ${rateTxt(rateOf(s,today().slice(0,8)+'01',today().slice(0,8)+'31'))}</div>
       <div class="dots" aria-label="${n}/${s.plan}회">${dots}</div></div>
@@ -1070,15 +1091,18 @@ const WCSS=`.pwf{font-size:11px;font-family:"Malgun Gothic","Apple SD Gothic Neo
 .pc i{font-style:normal;font-weight:700;font-size:.82em;border:1px solid #e08a00;color:#a65c00;padding:0 .2em;margin-left:.3em;border-radius:3px;line-height:1}
 .pc.pa{color:#777}.pc.pa span{text-decoration:line-through}.pc.pa small{margin-left:.27em}
 .pc.pt b{color:#5b3fe0}
-#pw{padding:0 1px;margin:0}`;
+#pw{padding:0 1px;margin:0}
+.phold{border:1.5px dashed #999;border-radius:4px;padding:.15em .2em;margin-top:.15em;background:#f4f4f4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.phh{font-weight:700;font-size:.85em;color:#555;margin-bottom:.1em}.pc.ph{padding-left:.3em;color:#555}.pc.ph small{margin-left:.27em;color:#888}`;
 /* 원래 시간표 상의 한 주 수업 횟수 (결석·변경 반영 전, 정규 일정만) */
 function weekOrig(mon,nd=7){let a=0,e=0;for(let i=0;i<nd;i++){const dt=parse(mon);dt.setDate(dt.getDate()+i);const d=ymd(dt),w=dt.getDay();
   S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w===w)egAt(s,d,x.t)?e++:a++})})}return {a,e}}
 function weekPrintBody(day){
-  const ds=weekDates(day);let rows='';
+  const ds=weekDates(day),hl=holdIn(ds[0],ds[6]);let rows='';
   for(let hr=WK_FROM;hr<=WK_TO;hr++){
-    rows+=`<tr><td class="h">${wkLab(hr)}</td>`+ORDER.map((w,i)=>'<td>'+weekSlot(ds[i],w,hr).map(e=>
-      `<span class="pc${e.ab?' pa':''}${e.tmp?' pt':''}${e.eg?' pe':''}"><span><b>${e.tmp?'☆':''}${t12(e.t)}</b>${esc(e.s.name)}</span>${e.eg?'<i>E</i>':''}${e.ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`).join('')+'</td>').join('')+'</tr>';
+    rows+=`<tr><td class="h">${wkLab(hr)}</td>`+ORDER.map((w,i)=>{const hb=w===0&&(hr===HOLD_HR||hr===HOLD_HR+1);if(w===0&&hr===HOLD_HR+1)return '';
+      return (hb?'<td rowspan="2">':'<td>')+(hb?weekSlot(ds[i],w,hr).concat(weekSlot(ds[i],w,hr+1)):weekSlot(ds[i],w,hr)).map(e=>
+      `<span class="pc${e.ab?' pa':''}${e.tmp?' pt':''}${e.eg?' pe':''}"><span><b>${e.tmp?'☆':''}${t12(e.t)}</b>${esc(e.s.name)}</span>${e.eg?'<i>E</i>':''}${e.ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`).join('')+(hb?holdBox(hl,true):'')+'</td>'}).join('')+'</tr>';
   }
   const o=weekOrig(ds[0]);
   const inner=`<h1 class="pwh">주간 시간표 ${wkLabel(ds)}<small>/ 수업 총 ${o.a+o.e}회 (일반 ${o.a}회 | 일렉 ${o.e}회)</small></h1>
@@ -1252,6 +1276,18 @@ $('#aOk').onclick=()=>{
   $('#st').textContent=`${s.name} 수업을 ${fmt(nd)} ${nt}로 바꿨어요 · `+$('#st').textContent;
 };
 
+/* 보류 (한동안 쉼 · 일정 미정) */
+let hdS=null,hdUn=false;
+function openHold(s,un){hdS=s.id;hdUn=un;$('#hdT').textContent=s.name+(un?' 보류 해제 (복귀)':' 보류');
+  $('#hdN').textContent=un?`${fmt(s.hold.d)}부터 보류 중이에요. 복귀일부터 다시 시간표·결제 알림에 들어가요. 정규 시간이 바뀌었으면 ‘정보·시간표 수정’에서 고쳐 주세요.`
+    :'보류 시작일부터 하루·주간 시간표에서 빠지고, 주간 시간표 일요일 6·7시 칸 ‘보류 · 일정 미정’에 이름이 보여요. 출석·결제 기록과 남은 회차는 그대로예요.';
+  $('#hdDl').firstChild.textContent=un?'복귀일':'보류 시작일';$('#hdD').value=today();$('#hdM').value=un?'':'';$('#hdMl').hidden=un;
+  $('#hdOk').textContent=un?'복귀':'보류';$('#hdDlg').classList.add('open');$('#hdD').focus()}
+$('#hdNo').onclick=()=>$('#hdDlg').classList.remove('open');
+$('#hdOk').onclick=()=>{const s=byId(hdS);if(!s)return;const d=$('#hdD').value||today();$('#hdDlg').classList.remove('open');
+  if(hdUn){change(()=>{const h=s.hold;if(!h)return;if(d>h.d)(s.holds=s.holds||[]).push({d:h.d,e:d,...(h.m?{m:h.m}:{})});delete s.hold});$('#st').textContent=`${s.name} 학생이 ${fmt(d)}부터 복귀해요`}
+  else{const m=$('#hdM').value.trim();change(()=>{s.hold={d,...(m?{m}:{})};S.extra=S.extra.filter(x=>!(x.sid===s.id&&x.d>=d))});$('#st').textContent=`${s.name} 학생을 ${fmt(d)}부터 보류했어요`}};
+
 /* 수강 종료 */
 let endS=null;
 $('#eNo').onclick=()=>$('#endDlg').classList.remove('open');
@@ -1396,6 +1432,7 @@ document.addEventListener('click',e=>{
   if(a==='del')ask(s.name+' 삭제','출석·결제 기록과 시간표까지 모두 지워져요.',()=>change(()=>{S.students=S.students.filter(x=>x!==s);S.extra=S.extra.filter(x=>x.sid!==s.id)}));
   if(a==='edit')startEdit(s);
   if(a==='end'){endS=s.id;$('#eT').textContent=s.name+' 수강 종료';$('#eD').value=s.log.filter(l=>l.t==='a').map(l=>l.d).sort().pop()||today();$('#endDlg').classList.add('open');$('#eD').focus()}
+  if(a==='hold'||a==='unhold')openHold(s,a==='unhold');
   if(a==='resume')ask(s.name+' 수강 재개',`수강 종료(${fmt(s.end)})를 취소하고 다시 시간표·결제 알림에 넣을까요?`,()=>change(()=>{delete s.end}));
 });
 
