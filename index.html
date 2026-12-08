@@ -445,7 +445,7 @@ header h1{padding-right:56px}
 
   <section id="vWeek" hidden>
     <h2 class="s wkh"><span id="wTtl">주간 시간표</span><span class="seg" role="group" aria-label="보기" id="wMode"><button data-m="all" aria-pressed="true">전체</button><button data-m="eg" aria-pressed="false">일렉</button></span><span class="note" id="wRange" style="font-weight:500"></span></h2>
-    <div class="regbar" style="margin-bottom:8px"><button class="pri" id="wPrint">주간 시간표 인쇄</button><button id="wXls">엑셀 저장</button><span class="note" id="wMsg"></span></div>
+    <div class="regbar" style="margin-bottom:8px"><button class="pri" id="wPrint">인쇄</button><button id="wXls">엑셀 저장</button><span class="note" id="wMsg"></span></div>
     <p class="note" style="margin-top:-6px">요일을 누르면 그 요일의 하루 시간표로 이동해요. 이름을 누르면 그 학생의 정보·시간표 수정 화면으로 가요. ☆는 임시·일정 변경 수업, 주황 줄과 E는 일렉기타 수업이에요.</p>
     <div class="scroll" id="week"></div>
   </section>
@@ -915,7 +915,7 @@ function weekSlot(d,w,hr){const off=w===6?-1:w===0?0:(hr<12?0:1),lo=hr===WK_FROM
 const wkLab=hr=>(hr<=12?hr:hr-11)+'시';
 const wkLabel=ds=>`${ds[0].replace(/-/g,'.')}(월) ~ ${ds[6].slice(5).replace('-','.')}(일)`;
 function renderWeek(day){
-  const dates=weekDates(day);$('#wRange').textContent=wkLabel(dates);$('#wPrint').textContent=wkName()+' 인쇄';
+  const dates=weekDates(day);$('#wRange').textContent=wkLabel(dates);
   let h='<table class="wk"><thead><tr><th style="width:46px">시간</th>'+ORDER.map((w,i)=>`<th class="${dates[i]===today()?'today':''}"><button data-go="${dates[i]}">${WD[w]} <span style="font-weight:400">${fmt(dates[i]).split('(')[0]}</span></button></th>`).join('')+'</tr></thead><tbody>';
   const hl=wkHold(dates[0],dates[6]);
   for(let hr=WK_FROM;hr<=WK_TO;hr++){
