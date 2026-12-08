@@ -370,6 +370,7 @@ header h1{padding-right:56px}
 .chip.ab{background:light-dark(#eceef2,#23262e);color:var(--mute);text-decoration:line-through}
 .chip.ab em{color:var(--mute)}
 .chip.ab small{text-decoration:none;display:inline-block;margin-left:3px}
+.wkh{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}.wkh .seg{font-size:15px;font-weight:600}.wkh .seg button{padding:6px 16px}
 .chip.st{background:var(--vioBg);outline:1px dashed var(--vio);outline-offset:-1px}.chip.st em{color:var(--vio)}
 .wk .hold{border:1.5px dashed var(--mute);border-radius:10px;padding:6px 5px 2px;background:light-dark(#f4f4f6,#25252b)}
 .wk .hold .hh{font-size:12px;font-weight:700;color:var(--mute);margin:0 2px 4px}.wk .chip.hd{color:var(--mute)}.wk .chip.hd small{display:block;font-size:11px;opacity:.85}
@@ -443,8 +444,8 @@ header h1{padding-right:56px}
   </section>
 
   <section id="vWeek" hidden>
-    <h2 class="s">주간 시간표 <span class="note" id="wRange" style="font-weight:500"></span></h2>
-    <div class="regbar" style="margin-bottom:8px"><button class="pri" id="wPrint">주간 시간표 인쇄</button><span class="note" id="wMsg"></span></div>
+    <h2 class="s wkh"><span id="wTtl">주간 시간표</span><span class="seg" role="group" aria-label="보기" id="wMode"><button data-m="all" aria-pressed="true">전체</button><button data-m="eg" aria-pressed="false">일렉</button></span><span class="note" id="wRange" style="font-weight:500"></span></h2>
+    <div class="regbar" style="margin-bottom:8px"><button class="pri" id="wPrint">주간 시간표 인쇄</button><button id="wXls">엑셀 저장</button><span class="note" id="wMsg"></span></div>
     <p class="note" style="margin-top:-6px">요일을 누르면 그 요일의 하루 시간표로 이동해요. 이름을 누르면 그 학생의 정보·시간표 수정 화면으로 가요. ☆는 임시·일정 변경 수업, 주황 줄과 E는 일렉기타 수업이에요.</p>
     <div class="scroll" id="week"></div>
   </section>
@@ -902,20 +903,27 @@ function holdBox(hl,pr){const it=hl.map(s=>{const sd=s.hold?s.hold.d:(s.holds||[
 /* 줄: 10·11·12·2·3·…·8시 (1시 줄 없음). 토: 한 칸 아래로(9시→10시 줄) · 일: 그대로 · 월~금: 줄 이름 = 수업 시간 (1시 수업은 12시 줄)
    첫 줄보다 이른 수업은 첫 줄, 마지막 줄보다 늦은 수업은 마지막 줄에 함께 */
 /* 월~금은 줄 이름과 수업 시간이 같게: 10·11·12시는 그대로, 1시 수업은 12시 줄, 2시부터는 같은 이름 줄 */
+/* 일렉기타만 보기 (일렉 강사용): 주간 시간표·인쇄에서 일렉 수업만 */
+var wkEg=false;
+const wkSlot=(d,w,hr)=>{const c=weekSlot(d,w,hr);return wkEg?c.filter(e=>e.eg):c};
+const wkHold=(a,b)=>{const l=holdIn(a,b);return wkEg?l.filter(egAny):l};
+const wkName=()=>wkEg?'일렉기타 주간 시간표':'주간 시간표';
+document.addEventListener('click',e=>{const b=e.target.closest('#wMode button');if(!b)return;wkEg=b.dataset.m==='eg';
+  document.querySelectorAll('#wMode button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#wMsg').textContent='';renderWeek($('#day').value||today())});
 function weekSlot(d,w,hr){const off=w===6?-1:w===0?0:(hr<12?0:1),lo=hr===WK_FROM?0:(w>0&&w<6&&hr===12?12:hr+off),hi=hr===WK_TO?23:hr+off,hs=[];
   for(let h=lo;h<=hi;h++)hs.push(h);return hs.flatMap(h=>weekCell(d,w,h))}
 const wkLab=hr=>(hr<=12?hr:hr-11)+'시';
 const wkLabel=ds=>`${ds[0].replace(/-/g,'.')}(월) ~ ${ds[6].slice(5).replace('-','.')}(일)`;
 function renderWeek(day){
-  const dates=weekDates(day);$('#wRange').textContent=wkLabel(dates);
+  const dates=weekDates(day);$('#wRange').textContent=wkLabel(dates);$('#wPrint').textContent=wkName()+' 인쇄';
   let h='<table class="wk"><thead><tr><th style="width:46px">시간</th>'+ORDER.map((w,i)=>`<th class="${dates[i]===today()?'today':''}"><button data-go="${dates[i]}">${WD[w]} <span style="font-weight:400">${fmt(dates[i]).split('(')[0]}</span></button></th>`).join('')+'</tr></thead><tbody>';
-  const hl=holdIn(dates[0],dates[6]);
+  const hl=wkHold(dates[0],dates[6]);
   for(let hr=WK_FROM;hr<=WK_TO;hr++){
     h+=`<tr><td class="h">${wkLab(hr)}</td>`+ORDER.map((w,i)=>{
       const d=dates[i],hb=w===0&&(hr===HOLD_HR||hr===HOLD_HR+1);if(w===0&&hr===HOLD_HR+1)return '';
-      const c=hb?weekSlot(d,w,hr).concat(weekSlot(d,w,hr+1)):weekSlot(d,w,hr);
+      const c=hb?wkSlot(d,w,hr).concat(wkSlot(d,w,hr+1)):wkSlot(d,w,hr);
       return (hb?'<td rowspan="2" class="hcell">':'<td>')+c.map(e=>{const ab=e.ab;
-        return `<span class="chip${ab?' ab':''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 눌러서 정보·시간표 수정${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em>${esc(e.s.name)}${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`}).join('')+(hb?holdBox(hl,false):'')+'</td>';
+        return `<span class="chip${ab?' ab':''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 눌러서 정보·시간표 수정${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em>${esc(e.s.name)}${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`}).join('')+(hb&&(hl.length||!wkEg)?holdBox(hl,false):'')+'</td>';
     }).join('')+'</tr>';
   }
   $('#week').innerHTML=h+'</tbody></table>';
@@ -1098,14 +1106,14 @@ const WCSS=`.pwf{font-size:11px;font-family:"Malgun Gothic","Apple SD Gothic Neo
 function weekOrig(mon,nd=7){let a=0,e=0;for(let i=0;i<nd;i++){const dt=parse(mon);dt.setDate(dt.getDate()+i);const d=ymd(dt),w=dt.getDay();
   S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w===w)egAt(s,d,x.t)?e++:a++})})}return {a,e}}
 function weekPrintBody(day){
-  const ds=weekDates(day),hl=holdIn(ds[0],ds[6]);let rows='';
+  const ds=weekDates(day),hl=wkHold(ds[0],ds[6]);let rows='';
   for(let hr=WK_FROM;hr<=WK_TO;hr++){
     rows+=`<tr><td class="h">${wkLab(hr)}</td>`+ORDER.map((w,i)=>{const hb=w===0&&(hr===HOLD_HR||hr===HOLD_HR+1);if(w===0&&hr===HOLD_HR+1)return '';
-      return (hb?'<td rowspan="2">':'<td>')+(hb?weekSlot(ds[i],w,hr).concat(weekSlot(ds[i],w,hr+1)):weekSlot(ds[i],w,hr)).map(e=>
-      `<span class="pc${e.ab?' pa':''}${e.tmp?' pt':''}${e.eg?' pe':''}"><span><b>${e.tmp?'☆':''}${t12(e.t)}</b>${esc(e.s.name)}</span>${e.eg?'<i>E</i>':''}${e.ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`).join('')+(hb?holdBox(hl,true):'')+'</td>'}).join('')+'</tr>';
+      return (hb?'<td rowspan="2">':'<td>')+(hb?wkSlot(ds[i],w,hr).concat(wkSlot(ds[i],w,hr+1)):wkSlot(ds[i],w,hr)).map(e=>
+      `<span class="pc${e.ab?' pa':''}${e.tmp?' pt':''}${e.eg?' pe':''}"><span><b>${e.tmp?'☆':''}${t12(e.t)}</b>${esc(e.s.name)}</span>${e.eg?'<i>E</i>':''}${e.ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`).join('')+(hb&&(hl.length||!wkEg)?holdBox(hl,true):'')+'</td>'}).join('')+'</tr>';
   }
   const o=weekOrig(ds[0]);
-  const inner=`<h1 class="pwh">주간 시간표 ${wkLabel(ds)}<small>/ 수업 총 ${o.a+o.e}회 (일반 ${o.a}회 | 일렉 ${o.e}회)</small></h1>
+  const inner=`<h1 class="pwh">${wkName()} ${wkLabel(ds)}<small>/ ${wkEg?`일렉 수업 총 ${o.e}회`:`수업 총 ${o.a+o.e}회 (일반 ${o.a}회 | 일렉 ${o.e}회)`}</small></h1>
 <table class="pwk"><thead><tr><th class="h">시간</th>${ORDER.map((w,i)=>`<th>${WD[w]} ${fmt(ds[i]).split('(')[0]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
   /* A4 가로 한 장에 들어가도록: 인쇄 폭으로 미리 재서 넘치면 축소 */
   /* 확대·축소(zoom) 대신 글자 크기를 줄여서 맞춤 → 인쇄할 때 빈 쪽이 생기지 않음 */
@@ -1117,16 +1125,16 @@ function weekPrintBody(day){
   /* 한 장에 들어가고, 이름·E·사유(기타 등)가 모두 한 줄에 들어가는 가장 큰 글자 크기 (최대 18px) */
   const fits=f=>{box.style.fontSize=f+'px';if(doc.documentElement.scrollHeight>H)return false;
     return pcs.every(e=>e.getBoundingClientRect().height<f*1.18*1.6)};
-  let lo=5,hi=18,fs=5;if(fits(hi))fs=hi;else{for(let k=0;k<12;k++){const mid=(lo+hi)/2;if(fits(mid)){fs=lo=mid}else hi=mid}fs=Math.floor(fs*10)/10}
+  let lo=5,hi=wkEg?24:18,fs=5;if(fits(hi))fs=hi;else{for(let k=0;k<12;k++){const mid=(lo+hi)/2;if(fits(mid)){fs=lo=mid}else hi=mid}fs=Math.floor(fs*10)/10}
   fr.remove();
   return `<div class="pwf" style="font-size:${fs}px">${inner}</div>`;
 }
 function weekPrintHtml(auto){const ds=weekDates($('#day').value||today());
-  return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>주간 시간표 ${ds[0]} ~ ${ds[6]}</title>
+  return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${wkName()} ${ds[0]} ~ ${ds[6]}</title>
 <style>@page{size:A4 landscape;margin:5mm}body{margin:0;padding:0;background:#fff}${WCSS}</style></head><body>${weekPrintBody($('#day').value||today())}
 ${auto?'<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script>':''}</body></html>`}
 $('#wPrint').onclick=()=>{const ds=weekDates($('#day').value||today());
-  doPrint({html:weekPrintHtml,title:'주간 시간표 '+ds[0]+'~'+ds[6],file:`주간시간표_${ds[0]}_${ds[6]}.html`,msg:'#wMsg',
+  doPrint({html:weekPrintHtml,title:wkName()+' '+ds[0]+'~'+ds[6],file:`${wkEg?'일렉기타_':''}주간시간표_${ds[0]}_${ds[6]}.html`,msg:'#wMsg',
     live:{css:'@page{size:A4 landscape;margin:5mm}'+WCSS,body:weekPrintBody($('#day').value||today())}})};
 
 function renderRev(){
@@ -1707,6 +1715,41 @@ $('#gXls').onclick=()=>{const {f,t,rows}=regData();let N=0;const L=[];
 function revXls(all){const rows=[];S.students.forEach(s=>s.log.forEach(l=>{if(l.t==='p'&&(all||l.d.startsWith(rMonth)))rows.push([l.d,s.name,l.m||'미기록',l.a!=null?+l.a:''])}));
   rows.sort((a,b)=>a[0].localeCompare(b[0])||a[1].localeCompare(b[1],'ko'));const tot=rows.reduce((a,r)=>a+(+r[3]||0),0);
   saveFile(`매출_${all?'전체':rMonth}.csv`,csvOut([['결제일','학생','결제 방법','금액'],...rows,['합계','','',tot]]),'text/csv','#rMsg')}
+/* 진짜 엑셀(.xlsx) 만들기: 칸 합치기·줄바꿈·테두리·열 너비 지원 (외부 라이브러리 없이 zip 직접 작성) */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}
+  return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}})();
+function zipStore(files){const te=new TextEncoder(),parts=[],cen=[];let off=0;
+  const u16=n=>[n&255,(n>>8)&255],u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];
+  for(const [name,txt] of files){const nb=te.encode(name),db=te.encode(txt),c=CRC(db);
+    const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0)]);
+    parts.push(lh,nb,db);cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+    off+=lh.length+nb.length+db.length}
+  const cs=cen.reduce((a,b)=>a+b.length,0),end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cs),...u32(off),...u16(0)]);
+  const all=[...parts,...cen,end],out=new Uint8Array(all.reduce((a,b)=>a+b.length,0));let k=0;all.forEach(b=>{out.set(b,k);k+=b.length});return out}
+/* cells: [[{v,s}]...] s: 0 기본 1 제목 2 머리글 3 본문 4 시간칸 5 메모 */
+function xlsxOut(cells,{merge=[],cols=[],heights=[]}={}){const X=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const cn=i=>String.fromCharCode(65+i);
+  const rows=cells.map((r,ri)=>`<row r="${ri+1}"${heights[ri]?` ht="${heights[ri]}" customHeight="1"`:''}>${r.map((c,ci)=>c==null?'':`<c r="${cn(ci)}${ri+1}" s="${c.s||0}"${c.v===''||c.v==null?'/>':` t="inlineStr"><is><t xml:space="preserve">${X(c.v)}</t></is></c>`}`).join('')}</row>`).join('');
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" zoomScale="100"/></sheetViews><sheetFormatPr defaultRowHeight="16.5"/><cols>${cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData>${merge.length?`<mergeCells count="${merge.length}">${merge.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>`;
+  const F='<name val="맑은 고딕"/><family val="2"/>',bd='<left style="thin"><color rgb="FF999999"/></left><right style="thin"><color rgb="FF999999"/></right><top style="thin"><color rgb="FF999999"/></top><bottom style="thin"><color rgb="FF999999"/></bottom><diagonal/>';
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4"><font><sz val="10"/>${F}</font><font><b/><sz val="14"/>${F}</font><font><b/><sz val="10"/>${F}</font><font><sz val="9"/><color rgb="FF666666"/>${F}</font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEFEFEF"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${bd}</border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  return zipStore([
+    ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="주간 시간표" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/worksheets/sheet1.xml',sheet],['xl/styles.xml',styles]])}
+/* 주간 시간표 엑셀(.xlsx): 1줄 제목(칸 합침), 2줄 요일, 줄=시간·열=요일, 한 칸 여러 수업은 줄바꿈. 전체/일렉 보기 그대로 */
+$('#wXls').onclick=()=>{const ds=weekDates($('#day').value||today()),hl=wkHold(ds[0],ds[6]),o=weekOrig(ds[0]);
+  const ent=e=>`${e.tmp?'☆':''}${t12(e.t)} ${e.s.name}${e.eg&&!wkEg?' (E)':''}${e.ab?` [${e.ab.r==='일정 변경'?'변경':e.ab.r}]`:''}`;
+  const C=[],H=[],M=['A1:H1'],ln=r=>Math.max(1,...r.map(c=>c&&c.v?String(c.v).split('\n').length:1));
+  C.push([{v:`${wkName()} ${wkLabel(ds)} / ${wkEg?`일렉 수업 총 ${o.e}회`:`수업 총 ${o.a+o.e}회 (일반 ${o.a}회 | 일렉 ${o.e}회)`}`,s:1}]);H.push(28);
+  C.push([{v:'시간',s:2},...ORDER.map((w,i)=>({v:`${WD[w]} ${fmt(ds[i]).split('(')[0]}`,s:2}))]);H.push(20);
+  for(let hr=WK_FROM;hr<=WK_TO;hr++){const r=[{v:wkLab(hr),s:4},...ORDER.map((w,i)=>({v:wkSlot(ds[i],w,hr).map(ent).join('\n'),s:3}))];C.push(r);H.push(Math.max(20,ln(r)*14+6))}
+  if(hl.length){const v=hl.map(s=>`${s.name}${egAny(s)&&!wkEg?' (E)':''} ${fmt(s.hold?s.hold.d:s.holds.slice(-1)[0].d).split('(')[0]}~${s.hold&&s.hold.m?' '+s.hold.m:''}`).join(', ');
+    C.push([{v:`보류 ${hl.length}명`,s:4},{v,s:3},{v:'',s:3},{v:'',s:3},{v:'',s:3},{v:'',s:3},{v:'',s:3},{v:'',s:3}]);H.push(34);M.push(`B${C.length}:H${C.length}`)}
+  C.push([{v:'☆ = 임시·일정 변경 수업'+(wkEg?'':', (E) = 일렉기타')+', [ ] = 결석·변경 사유',s:5}]);H.push(18);M.push(`A${C.length}:H${C.length}`);
+  saveFile(`${wkEg?'일렉기타_':''}주간시간표_${ds[0]}_${ds[6]}.xlsx`,xlsxOut(C,{merge:M,cols:[7,17,17,17,17,17,17,17],heights:H}),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','#wMsg')};
 $('#rXls').onclick=()=>revXls(false);$('#rXlsAll').onclick=()=>revXls(true);
 
 /* 이름 검색창: 마우스를 올리거나 누르면 오른쪽 끝에 X → 한 번에 지우기 */
