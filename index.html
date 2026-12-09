@@ -716,10 +716,11 @@ const durTxt=n=>n<12?n+'개월':Math.floor(n/12)+'년'+(n%12?' '+n%12+'개월':'
 function tenure(s){const j=joinOf(s);if(!j)return null;
   const endYM=s.end&&s.end<today()?s.end.slice(0,7):curYM(),n=Math.max(1,ymDiff(j,endYM)+1);
   return {j,n,txt:(s.end&&s.end<today()?'수강 기간 ':'수강 ')+(s.joined?'약 ':'')+durTxt(n)+(s.end&&s.end<today()?'':' 차'),range:`${j.replace('-','.')} ~ ${s.end?s.end.slice(0,7).replace('-','.'):'현재'}`}}
-const absOf=(s,d)=>s.abs.find(a=>a.d===d);
+/* 결석·변경은 수업 시간(t)별. t가 없는 예전 기록은 그날 모든 수업에 적용 */
+const absOf=(s,d,t)=>s.abs.find(a=>a.d===d&&(!t||!a.t||a.t===t));
 const dayDiff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
 /* 정규 수업이 빠지는지: 결석은 그날 출석이 없을 때만, 일정 변경은 출석이 있어도(옮긴 수업의 출석) 항상 */
-const absX=(s,d)=>{const a=absOf(s,d);return a&&(a.r==='일정 변경'||!attended(s,d))?a:null};
+const absX=(s,d,t)=>{const a=absOf(s,d,t);return a&&(a.r==='일정 변경'||!attended(s,d))?a:null};
 /* 일렉기타: 학생 전체(s.eg) 또는 수업 시간별(sched[].eg) */
 const egAny=s=>!!(s.eg||s.sched.some(x=>x.eg));
 function egAt(s,d,t){if(s.eg)return true;const w=parse(d).getDay();return schedAt(s,d).some(x=>x.w===w&&x.t===t&&x.eg)}
@@ -749,7 +750,7 @@ function recEnts(day){const w=parse(day).getDay(),out=[];
     const t=[...sc].sort((a,b)=>((a.w+6)%7)-((b.w+6)%7)||a.t.localeCompare(b.t))[0].t;out.push({s,t,tmp:null,rec:true,eg:sesEg(s,day)})});return out}
 function dayEntries(day){
   const w=parse(day).getDay(),out=[];
-  S.students.forEach(s=>{if(shown(s,day))schedAt(s,day).forEach(x=>{if(x.w===w)out.push({s,t:x.t,tmp:null,ab:absX(s,day),eg:!!(s.eg||x.eg)})})});
+  S.students.forEach(s=>{if(shown(s,day))schedAt(s,day).forEach(x=>{if(x.w===w)out.push({s,t:x.t,tmp:null,ab:absX(s,day,x.t),eg:!!(s.eg||x.eg)})})});
   S.extra.forEach(x=>{const s=byId(x.sid);if(s&&x.d===day)out.push({s,t:x.t,tmp:x.id,from:x.from,eg:egOfExtra(s,x)})});
   out.push(...recEnts(day),...leadEnts(day));
   return out.sort(entSort);
@@ -777,7 +778,7 @@ function rateOf(s,a,b){
   const attSet=new Set(s.log.filter(l=>l.t==='a'&&l.d>=a&&l.d<=en).map(l=>l.d));
   let n=0;
   for(const d=parse(st);ymd(d)<=en;d.setDate(d.getDate()+1)){
-    const k=ymd(d),ts=(absOf(s,k)?[]:schedAt(s,k).filter(x=>x.w===d.getDay()).map(x=>x.t)).concat(ex[k]||[]);
+    const k=ymd(d),ts=schedAt(s,k).filter(x=>x.w===d.getDay()&&!absOf(s,k,x.t)).map(x=>x.t).concat(ex[k]||[]);
     if(ts.length&&(k<td||attSet.has(k)||ts.some(t=>t<=nowT)))n++;
   }
   return {n,got:Math.min(attSet.size,n)};
@@ -819,9 +820,9 @@ function render(){
 const MISS_DAYS=14,chkOpen={};
 function missedList(){const td=today(),out=[],seen=new Set();
   for(let i=MISS_DAYS;i>=1;i--){const d=addDaysY(td,-i),w=parse(d).getDay();
-    S.students.forEach(s=>{if(!shown(s,d)||attended(s,d)||absX(s,d)||seen.has(s.id+d))return;const x=schedAt(s,d).filter(x=>x.w===w).sort((a,b)=>a.t.localeCompare(b.t))[0];
+    S.students.forEach(s=>{if(!shown(s,d)||attended(s,d)||seen.has(s.id+d))return;const x=schedAt(s,d).filter(x=>x.w===w&&!absX(s,d,x.t)).sort((a,b)=>a.t.localeCompare(b.t))[0];
       if(x){seen.add(s.id+d);out.push({s,d,t:x.t})}});
-    S.extra.forEach(x=>{const s=byId(x.sid);if(!s||x.d!==d||attended(s,d)||seen.has(s.id+d))return;const ab=absOf(s,d);if(ab&&ab.r!=='일정 변경')return;
+    S.extra.forEach(x=>{const s=byId(x.sid);if(!s||x.d!==d||attended(s,d)||seen.has(s.id+d))return;const ab=absOf(s,d,x.t);if(ab&&ab.r!=='일정 변경')return;
       seen.add(s.id+d);out.push({s,d,t:x.t,tmp:1})})}
   return out.sort((a,b)=>b.d.localeCompare(a.d)||a.t.localeCompare(b.t)||a.s.name.localeCompare(b.s.name,'ko'))}
 function riskList(){const td=today(),lim=addDaysY(td,-14),m4=addDaysY(td,-28),out=[];
@@ -858,7 +859,7 @@ function renderDay(day,ents){
     if(e.ab&&(!on||e.ab.r==='일정 변경'))return `<div class="row abs${e.eg?' eg':''}"><div>
       <div class="nm"><button type="button" class="nmb" data-ed="${s.id}" title="눌러서 정보·시간표 수정">${esc(s.name)}</button> ${egTagE(e)} <span class="tag ab">${e.ab.r==='일정 변경'?'일정 변경':'결석'}</span></div>
       <div class="note">${esc(absTxt(e.ab))}</div>${miniDots(s)}</div>
-      <div class="acts"><button data-a="unabs" data-id="${s.id}" data-d="${day}">${e.ab.r==='일정 변경'?'변경 취소':'결석 취소'}</button></div></div>`;
+      <div class="acts"><button data-a="unabs" data-id="${s.id}" data-d="${day}" data-t="${e.t}">${e.ab.r==='일정 변경'?'변경 취소':'결석 취소'}</button></div></div>`;
     const x=e.rec?'':e.tmp?`<button class="sm" data-a="untmp" data-x="${e.tmp}" aria-label="${esc(s.name)} ${e.from?'일정 변경':'임시 등록'} 취소">${e.from?'변경 취소':'임시 취소'}</button>`
       :`<button class="sm" data-a="abs" data-id="${s.id}" data-t="${e.t}" aria-label="${esc(s.name)} 결석·일정 변경">결석·변경</button>`;
     const st=e.rec?'<span class="tag st">☆ 출석 기록</span>':e.tmp?(e.from?`<span class="tag st">☆ 변경</span>`:'<span class="tag st">☆ 임시</span>'):'';
@@ -881,18 +882,18 @@ function t12(t){const h=+t.slice(0,2);return (h>12?h-12:h)+t.slice(2)}
 /* 오늘 이후 다음 수업 (결석·일정 변경 반영) */
 function nextClass(s){const now=new Date(),nowT=pad(now.getHours())+':'+pad(now.getMinutes()),td=today();
   for(let i=0;i<28;i++){const d=addDaysY(td,i),w=parse(d).getDay(),ts=[];
-    if(active(s,d)&&!absX(s,d))schedAt(s,d).forEach(x=>{if(x.w===w)ts.push(x.t)});
+    if(active(s,d))schedAt(s,d).forEach(x=>{if(x.w===w&&!absX(s,d,x.t))ts.push(x.t)});
     S.extra.forEach(x=>{if(x.sid===s.id&&x.d===d)ts.push(x.t)});
     ts.sort();const t=ts.find(t=>i>0||(t>=nowT&&!attended(s,d)));if(t)return {d,t}}
   return null}
 function addDaysY(d,n){const x=parse(d);x.setDate(x.getDate()+n);return ymd(x)}
 function weekDates(day){const base=parse(day),mon=new Date(base);mon.setDate(base.getDate()-((base.getDay()+6)%7));
   return ORDER.map((w,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return ymd(d)})}
-function weekCell(d,w,hr){const c=[];S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w===w&&+x.t.slice(0,2)===hr)c.push({s,t:x.t,ab:absOf(s,d),eg:!!(s.eg||x.eg)})})});
+function weekCell(d,w,hr){const c=[];S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w===w&&+x.t.slice(0,2)===hr)c.push({s,t:x.t,ab:absOf(s,d,x.t),eg:!!(s.eg||x.eg)})})});
   S.extra.forEach(x=>{const s=byId(x.sid);if(s&&x.d===d&&+x.t.slice(0,2)===hr)c.push({s,t:x.t,tmp:1,from:x.from,eg:egOfExtra(s,x)})});
   recEnts(d).forEach(e=>{if(+e.t.slice(0,2)===hr)c.push({...e,tmp:1})});
   leadEnts(d).forEach(e=>{if(+e.t.slice(0,2)===hr)c.push(e)});
-  return c.sort(entSort).map(e=>({...e,ab:e.ab&&!e.tmp?absX(e.s,d):null}))}
+  return c.sort(entSort).map(e=>({...e,ab:e.ab&&!e.tmp?absX(e.s,d,e.t):null}))}
 /* 주간 시간표 줄: 10시~8시. 토요일은 한 칸씩 아래로(9시 수업이 10시 줄에), 다른 요일의 9시 수업은 10시 줄에 함께 */
 const WK_FROM=10,WK_TO=19,HOLD_HR=17; /* 보류 명단: 일요일 6시·7시 칸(합쳐서) */
 function holdBox(hl,pr){const it=hl.map(s=>{const sd=s.hold?s.hold.d:(s.holds||[]).slice(-1)[0].d;
@@ -971,7 +972,7 @@ function histHtml(s){
   return `${tn?`<div><b class="dur">${tn.txt}</b> · 수강 시작 ${s.joined?s.joined.replace('-','.')+' (직접 입력)':tn.j.replace('-','.')} ~ ${s.end?s.end.replace(/-/g,'.'):'수강 중'}${s.joined&&sn?` · 이 프로그램 기록 시작 ${sn.replace(/-/g,'.')}`:''}</div>`:''}<h4>출석 누적 ${att.length}일${att.length?` · 첫 수업 ${att[0]}`:''} <button class="dbtn add" data-att="${s.id}|">+ 빠진 출석 추가</button></h4>
   ${att.length?'<div class="note" style="margin:-2px 0 6px">날짜를 누르면 다른 날짜로 바꾸거나 지울 수 있어요.</div>':''}
   ${ms.length?`<div class="months">${ms.map(m=>`<div class="mo"><b>${m.slice(0,4)}년 ${+m.slice(5)}월 ${byM[m].length}일</b><span>${byM[m].map(d=>{const x=parse(d);return `<button class="dbtn" data-att="${s.id}|${d}" title="${fmt(d)} 출석 수정">${x.getDate()}일(${WD[x.getDay()]})</button>`}).join('')}</span></div>`).join('')}</div>`:'<div>출석 기록 없음</div>'}
-  ${s.abs.length?`<h4>결석·일정 변경 ${s.abs.length}회</h4><div>${s.abs.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,12).map(a=>`${fmt(a.d)} ${esc(absTxt(a))}`).join(' · ')}</div>`:''}
+  ${s.abs.length?`<h4>결석·일정 변경 ${s.abs.length}회</h4><div>${s.abs.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,12).map(a=>`${fmt(a.d)}${a.t?' '+t12(a.t):''} ${esc(absTxt(a))}`).join(' · ')}</div>`:''}
   <h4>결제 이력 ${pays.length}회${sum?' · 합계 '+won(sum):''}</h4>
   ${pays.length?`<div class="scroll"><table class="t"><thead><tr><th>결제일</th><th>방법</th><th class="n">금액</th><th></th></tr></thead><tbody>${pays.slice().reverse().map(p=>`<tr><td>${fmt(p.d)} ${p.d.slice(0,4)}</td><td>${esc(p.m||'미기록')}</td><td class="n">${p.a!=null?won(p.a):'-'}</td><td class="n">${p===last?`<button class="sm" data-a="unpay" data-id="${s.id}">결제 취소</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div>결제 기록 없음</div>'}`;
 }
@@ -1273,14 +1274,14 @@ $('#aOk').onclick=()=>{
   const {s,day,t}=AB;
   if(AB.mode==='ab'){const ds=absDays(s,day,$('#aTo').value),m=$('#aMemo').value.trim();
     $('#absDlg').classList.remove('open');
-    change(()=>{ds.forEach(d=>{const old=absOf(s,d);if(old&&old.r==='일정 변경')return;s.abs=s.abs.filter(a=>a.d!==d);const a={d,r:AB.why};if(m)a.m=m;s.abs.push(a)})});
+    change(()=>{ds.forEach(d=>{const tt=d===day?t:null,old=absOf(s,d,tt);if(old&&old.r==='일정 변경')return;s.abs=s.abs.filter(a=>!(a.d===d&&(!tt||!a.t||a.t===tt)));const a={d,r:AB.why};if(tt)a.t=tt;if(m)a.m=m;s.abs.push(a)})});
     $('#st').textContent=`${s.name} 결석 ${ds.length}회를 등록했어요 · `+$('#st').textContent;return}
   const nd=$('#mD').value,nt=$('#mT').value;
   if(!nd){$('#aE').textContent='바뀐 날짜를 골라 주세요.';return}
   if(nd===day&&nt===t){$('#aE').textContent='원래 수업과 같은 날짜·시간이에요.';return}
   $('#absDlg').classList.remove('open');
-  change(()=>{s.abs=s.abs.filter(a=>a.d!==day);S.extra=S.extra.filter(x=>!(x.sid===s.id&&x.from&&x.from.d===day));
-    s.abs.push({d:day,r:'일정 변경',mv:nd,mt:nt});S.extra.push({id:uid(),sid:s.id,d:nd,t:nt,from:{d:day,t}})});
+  change(()=>{s.abs=s.abs.filter(a=>!(a.d===day&&(!a.t||a.t===t)));S.extra=S.extra.filter(x=>!(x.sid===s.id&&x.from&&x.from.d===day&&(!x.from.t||x.from.t===t)));
+    s.abs.push({d:day,t,r:'일정 변경',mv:nd,mt:nt});S.extra.push({id:uid(),sid:s.id,d:nd,t:nt,from:{d:day,t}})});
   $('#st').textContent=`${s.name} 수업을 ${fmt(nd)} ${nt}로 바꿨어요 · `+$('#st').textContent;
 };
 
@@ -1306,7 +1307,7 @@ $('#eOk').onclick=()=>{const s=byId(endS);if(!s)return;const d=$('#eD').value||t
 function weekSessions(mon,nd=7){
   const out=[];let nAb=0;
   for(let i=0;i<nd;i++){const dt=parse(mon);dt.setDate(dt.getDate()+i);const d=ymd(dt),w=dt.getDay();
-    S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w!==w)return;if(absX(s,d)){nAb++;return}out.push({s,k:'R|'+s.id+'|'+w+'|'+x.t,w,t:x.t,tmp:false,d})})});
+    S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w!==w)return;if(absX(s,d,x.t)){nAb++;return}out.push({s,k:'R|'+s.id+'|'+w+'|'+x.t,w,t:x.t,tmp:false,d})})});
     S.extra.forEach(x=>{const s=byId(x.sid);if(s&&x.d===d)out.push({s,k:'T|'+s.id+'|'+w+'|'+x.t,w,t:x.t,tmp:true,d,from:x.from})});
   }
   out.nAb=nAb;return out;
@@ -1424,13 +1425,13 @@ document.addEventListener('click',e=>{
   const day=$('#day').value,a=b.dataset.a;
   if(a==='untmp'){const x=S.extra.find(x=>x.id===b.dataset.x);const s=x&&byId(x.sid);
     if(x&&x.from){ask('일정 변경 취소',`${s?s.name:''} 학생의 ${fmt(day)} ${x.t} 변경 수업을 지우고, 원래 ${fmt(x.from.d)} ${x.from.t} 수업으로 되돌릴까요? 출석 기록은 그대로 남아요.`,
-      ()=>change(()=>{S.extra=S.extra.filter(y=>y!==x);if(s)s.abs=s.abs.filter(a=>!(a.d===x.from.d&&a.r==='일정 변경'))}));return}
+      ()=>change(()=>{S.extra=S.extra.filter(y=>y!==x);if(s)s.abs=s.abs.filter(a=>!(a.d===x.from.d&&a.r==='일정 변경'&&(!a.t||a.t===x.from.t)))}));return}
     ask('임시 등록 취소',`${s?s.name:''} 학생의 ${fmt(day)} 임시 등록을 지울까요? 출석 기록은 그대로 남아요.`,()=>change(()=>{S.extra=S.extra.filter(y=>y!==x)}));return}
   const s=byId(b.dataset.id);if(!s)return;
   if(a==='abs'){openAbs(s,day,b.dataset.t);return}
-  if(a==='unabs'){const ab=absOf(s,b.dataset.d);if(!ab)return;const mv=ab.r==='일정 변경';
+  if(a==='unabs'){const ab=absOf(s,b.dataset.d,b.dataset.t);if(!ab)return;const mv=ab.r==='일정 변경';
     ask(mv?'일정 변경 취소':'결석 취소',mv?`${s.name} 학생의 ${fmt(ab.d)} 수업을 원래대로 되돌리고, ${fmt(ab.mv)} ${ab.mt||''} 변경 수업은 지울까요?`:`${s.name} 학생의 ${fmt(ab.d)} 결석(${absTxt(ab)}) 표시를 지울까요?`,
-      ()=>change(()=>{s.abs=s.abs.filter(x=>x!==ab);if(mv)S.extra=S.extra.filter(x=>!(x.sid===s.id&&x.from&&x.from.d===ab.d))}));return}
+      ()=>change(()=>{s.abs=s.abs.filter(x=>x!==ab);if(mv)S.extra=S.extra.filter(x=>!(x.sid===s.id&&x.from&&x.from.d===ab.d&&(!ab.t||!x.from.t||x.from.t===ab.t)))}));return}
   if(a==='chk')toggleAtt(s,day);
   if(a==='pay')openPay(s);
   if(a==='unpay'){const p=s.log.filter(l=>l.t==='p').pop();if(!p)return;
