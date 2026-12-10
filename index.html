@@ -371,6 +371,7 @@ header h1{padding-right:56px}
 .chip.ab em{color:var(--mute)}
 .chip.ab small{text-decoration:none;display:inline-block;margin-left:3px}
 .wkh{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}.wkh .seg{font-size:15px;font-weight:600}.wkh .seg button{padding:6px 16px}
+.lcard .lh .lmsg{margin-left:auto;display:inline-flex;align-items:center;gap:4px}.lcard .lh .lmsg .note{font-size:12px;margin-right:2px}
 .chip.st{background:var(--vioBg);outline:1px dashed var(--vio);outline-offset:-1px}.chip.st em{color:var(--vio)}
 .wk .hold{border:1.5px dashed var(--mute);border-radius:10px;padding:6px 5px 2px;background:light-dark(#f4f4f6,#25252b)}
 .wk .hold .hh{font-size:12px;font-weight:700;color:var(--mute);margin:0 2px 4px}.wk .chip.hd{color:var(--mute)}.wk .chip.hd small{display:block;font-size:11px;opacity:.85}
@@ -666,6 +667,7 @@ header h1{padding-right:56px}
   <label>학원 이름<input id="mAc" placeholder="예: ○○ 음악학원" autocomplete="off"></label>
   <label>은행·계좌번호<input id="mBank" placeholder="예: ○○은행 123-456-789012" autocomplete="off"></label>
   <label>예금주<input id="mHolder" placeholder="예: 홍길동" autocomplete="off"></label>
+  <label>스마트플레이스 링크 <span class="note">(상담 문의 답장 문자 맨 아래에 들어가요)</span><input id="mPlace" type="url" placeholder="예: https://naver.me/xxxxxx" autocomplete="off"></label>
   <details id="mAdv"><summary>문구 전체 고치기</summary>
     <p class="note" style="margin:6px 0">중괄호 칸은 보낼 때 자동으로 바뀌어요: <b>{호칭}</b> ‘홍길동 수강생’ (성인은 ‘홍길동님’) · <b>{이름}</b> 이름만 · <b>{날짜}</b> 새 회차 1회차 날짜 · <b>{금액}</b> 수강료 · <b>{학원}</b> · <b>{계좌}</b> 계좌와 예금주. 값이 비어 있는 줄은 빠져요.</p>
     <textarea id="mTpl" rows="13" style="width:100%"></textarea>
@@ -1637,11 +1639,11 @@ async function sendMsg(kind,s,txt){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-msg]');if(!b)return;const [k,id]=b.dataset.msg.split('|'),s=byId(id);if(s)sendMsg(k,s)});
 function mPrevUpd(){const c={ac:$('#mAc').value.trim(),bank:$('#mBank').value.trim(),holder:$('#mHolder').value.trim()};
   const ov=S.students.find(s=>!ended(s)&&s.cur.length>s.plan);$('#msgPrev').textContent=fillMsg($('#mTpl').value||DEF_TPL,msgVals(c,ov||null))}
-function openMsgDlg(){const c=msgCfg();$('#mAc').value=c.ac||'';$('#mBank').value=c.bank||'';$('#mHolder').value=c.holder||'';$('#mTpl').value=c.tpl||DEF_TPL;$('#mAdv').open=false;mPrevUpd();$('#msgDlg').classList.add('open');$('#mAc').focus()}
+function openMsgDlg(){const c=msgCfg();$('#mAc').value=c.ac||'';$('#mBank').value=c.bank||'';$('#mHolder').value=c.holder||'';$('#mPlace').value=c.place||'';$('#mTpl').value=c.tpl||DEF_TPL;$('#mAdv').open=false;mPrevUpd();$('#msgDlg').classList.add('open');$('#mAc').focus()}
 ['#mAc','#mBank','#mHolder','#mTpl'].forEach(q=>$(q).addEventListener('input',mPrevUpd));
 $('#mDef').onclick=()=>{$('#mTpl').value=DEF_TPL;mPrevUpd()};
 $('#mNo').onclick=()=>$('#msgDlg').classList.remove('open');
-$('#mOk').onclick=()=>{const tpl=$('#mTpl').value.trim(),o={id:'msg',ac:$('#mAc').value.trim(),bank:$('#mBank').value.trim(),holder:$('#mHolder').value.trim()};
+$('#mOk').onclick=()=>{const tpl=$('#mTpl').value.trim(),o={id:'msg',ac:$('#mAc').value.trim(),bank:$('#mBank').value.trim(),holder:$('#mHolder').value.trim()};const pl=$('#mPlace').value.trim();if(pl)o.place=pl;
   if(tpl&&tpl!==DEF_TPL.trim())o.tpl=tpl;
   if(change(()=>{S.cfg=S.cfg.filter(c=>c.id!=='msg');S.cfg.push(o)})){$('#msgDlg').classList.remove('open');$('#st').textContent='안내 문구를 저장했어요 · '+$('#st').textContent}};
 
@@ -1772,7 +1774,7 @@ function leadCard(l){const td=today(),b=(k,t,c='dbtn')=>`<button class="${c}" da
   else if(l.st==='hold')a=b('reg','등록하기','dbtn pri')+b('trial','체험 잡기')+b('lost','미등록');
   else if(l.st==='won')a=l.sid&&byId(l.sid)?b('stu','학생 정보'):'';
   else a=b('new','다시 진행');
-  return `<div class="lcard st-${l.st}"><div class="lh"><b>${esc(l.name)}</b><span class="tag ${LSTC[l.st]}">${LST[l.st]}</span><span class="tag">${esc(whoTxt(l))}</span><span class="tag">${esc(l.subj)}</span><span class="tag">경험 ${esc(l.exp||'-')}</span></div>
+  return `<div class="lcard st-${l.st}"><div class="lh"><b>${esc(l.name)}</b><span class="tag ${LSTC[l.st]}">${LST[l.st]}</span><span class="tag">${esc(whoTxt(l))}</span><span class="tag">${esc(l.subj)}</span><span class="tag">경험 ${esc(l.exp||'-')}</span>${l.st!=='won'&&l.st!=='lost'?`<span class="lmsg"><span class="note">문의 답장</span>${b('im','문자')}${b('ic','복사')}</span>`:''}</div>
   <div class="ln">문의 ${fmt(l.at)} · <b>${esc(l.src==='기타'&&l.srcEtc?l.srcEtc:l.src||'-')}</b>${l.tel?' · '+esc(l.tel):' · 연락처 없음'}${l.want?`<br>희망: ${esc(l.want)}`:''}
   ${l.td?`<br>체험: <b>${fmt(l.td)} ${l.tt?t12(l.tt):''}</b>`:''}${l.st==='won'&&l.won?`<br>등록: <b>${fmt(l.won)}</b>`:''}${l.next&&lActive(l)?`<br>다음 연락: <b${l.next<=td?' style="color:var(--red)"':''}>${fmt(l.next)}${l.next<=td?' · 연락할 날':''}</b>`:''}${l.memo?`<br>메모: ${esc(l.memo)}`:''}</div>
   <div class="acts">${a}${b('edit','수정')}</div></div>`}
@@ -1816,6 +1818,11 @@ $('#ldDel').onclick=()=>{const l=LD;if(!l)return;$('#leadDlg').classList.remove(
 document.querySelectorAll('#lFilt button').forEach(b=>b.onclick=()=>{lFilter=b.dataset.f;renderLead()});
 const lmShift=n=>{const m=lMonth||today().slice(0,7);lMonth=ymAdd(m,n);renderLead()};
 $('#lmPrev').onclick=()=>lmShift(-1);$('#lmNext').onclick=()=>lmShift(1);$('#lmNow').onclick=()=>{lMonth=null;renderLead()};
+/* 상담 문의 답장 문자 */
+function inqMsg(l){const c=msgCfg(),dt=parse(l.at||today());
+  return ['안녕하세요',c.ac?`${c.ac}입니다`:'','',`${dt.getMonth()+1}월 ${dt.getDate()}일에 수강 문의해주셔서 연락드렸어요`,'',
+    '수강 결정하시면 원하는 요일, 시간 말씀해주세요','그러면 스케줄 확정해서 안내드리겠습니다','',
+    '언제든 추가로 궁금한점 있으시면 이 번호로 연락주세요','감사합니다',...(c.place?['',c.place]:[])].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n').trim()}
 /* 체험 안내 문자 */
 function leadMsg(l){const c=msgCfg(),dt=l.td?parse(l.td):null,h=l.tt?+l.tt.slice(0,2):0,mi=l.tt?l.tt.slice(3):'00';
   const when=dt?`${dt.getMonth()+1}월 ${dt.getDate()}일 (${WD[dt.getDay()]}) ${h<12?'오전':'오후'} ${h>12?h-12:h}시${mi!=='00'?' '+(+mi)+'분':''}`:'';
@@ -1829,6 +1836,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ld]');if(!
   else if(k==='lost')ask('미등록',`${l.name} 상담을 ‘미등록’으로 정리할까요? 나중에 ‘다시 진행’할 수 있어요.`,()=>set('lost','미등록으로 정리했어요'),'미등록');
   else if(k==='new')set('new','다시 진행해요');
   else if(k==='m'||k==='c')sendMsg(k,{tel:l.tel,name:l.name},leadMsg(l));
+  else if(k==='im'||k==='ic')sendMsg(k.slice(1),{tel:l.tel,name:l.name},inqMsg(l));
   else if(k==='stu'){const s=byId(l.sid);if(s){view='all';$('#q').value=s.name;render();scrollTo(0,0)}}
   else if(k==='reg'){resetForm();LREG=l.id;$('#nName').value=l.name;if(l.tel)$('#nTel').value=l.tel;$('#nAdult').checked=!!l.adult;$('#nEg').checked=l.subj==='일렉';
     if(l.memo)$('#nNote').value=l.memo;$('#formSec').scrollIntoView({behavior:'smooth',block:'start'});
