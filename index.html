@@ -346,6 +346,9 @@ header h1{padding-right:56px}
 .fbbar.warn{box-shadow:var(--sh),inset 4px 0 0 var(--vio);background:var(--vioBg)}.fbbar.warn .msg{line-height:1.7}
 .fbbar.on{box-shadow:var(--sh),inset 4px 0 0 #1aa260}.fbbar.on .msg b{color:#1aa260}
 .fbbar button{min-height:40px}
+.fbbar .fbx{color:var(--mute);background:none}
+#fbPill{font-size:13px;padding:0 14px;height:44px;min-height:44px;border-radius:99px;background:rgb(255 255 255/.16);border:1px solid rgb(255 255 255/.3);color:#fff}#fbPill b{color:#3ddc84}
+@media(max-width:600px){#fbPill{width:44px;padding:0}#fbPill span{display:none}header.band .wrap>div:first-child{padding-right:104px}}
 .gbtn{display:inline-flex;align-items:center;gap:8px;background:#fff!important;color:#1f1f1f!important;border:1px solid #c7c7c7!important;font-weight:600}
 .gbtn svg{width:18px;height:18px}
 /* 결제 안내 보내기 */
@@ -414,7 +417,7 @@ header h1{padding-right:56px}
 <body>
 <header class="band"><div class="wrap">
   <div><h1>학원 출결 관리</h1><div style="font-size:14px;opacity:.8;margin-top:6px">요일별 시간표대로 출석을 체크하고, 마지막 회차가 끝나면 결제 알림이 떠요</div></div>
-  <div class="tools"><button class="pri" id="dInst" hidden>PC 앱으로 설치</button><button id="thBtn" aria-label="색상 테마 바꾸기" title="색상 테마"><i></i></button></div><div class="hdr-r"><div class="sum"><div>이날 수업<b id="sPlan">0</b></div><div>출석<b id="sToday">0</b></div><div class="due">결제 필요<b id="sDue">0</b></div></div></div>
+  <div class="tools"><button class="pri" id="dInst" hidden>PC 앱으로 설치</button><button id="fbPill" hidden aria-expanded="false" title="PC·폰 연동 중 · 눌러서 계정 보기"><b>●</b><span> 연동 중</span></button><button id="thBtn" aria-label="색상 테마 바꾸기" title="색상 테마"><i></i></button></div><div class="hdr-r"><div class="sum"><div>이날 수업<b id="sPlan">0</b></div><div>출석<b id="sToday">0</b></div><div class="due">결제 필요<b id="sDue">0</b></div></div></div>
 </div></header>
 
 <main class="band"><div class="wrap">
@@ -1936,7 +1939,12 @@ const GSVG='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="
 let FB=null;
 function fbUI(user,state){
   const b=$('#fbBar');b.hidden=false;b.classList.toggle('on',!!user);
-  if(user){b.innerHTML=`<span class="msg"><b>● PC·폰 연동 중</b> · ${esc(user.email||'구글 계정')}</span><button id="fbOut">로그아웃</button>`;
+  /* 로그인 중: 기본은 작게 접어 두고(이메일·로그아웃 숨김), 눌러서 펼침. 이 기기에 기억 */
+  const pl=$('#fbPill');pl.hidden=!user;
+  if(user){const op=localStorage.getItem('fbBarOpen')==='1';b.hidden=!op;pl.setAttribute('aria-expanded',op);
+    pl.onclick=()=>{localStorage.setItem('fbBarOpen',op?'0':'1');fbUI(user)};if(!op)return;
+    b.innerHTML=`<span class="msg"><b>● PC·폰 연동 중</b> · ${esc(user.email||'구글 계정')}</span><button id="fbOut">로그아웃</button><button class="fbx" id="fbFold" title="접기">숨기기</button>`;
+    $('#fbFold').onclick=pl.onclick;
     $('#fbOut').onclick=()=>ask('로그아웃','로그아웃하면 이 기기에서는 연동된 기록이 보이지 않아요. 기록은 구글 계정에 안전하게 남아 있고, 다시 로그인하면 그대로 보여요.',()=>{FB.U.signOut(FB.auth).then(()=>location.reload())},'로그아웃');return}
   if(state==='loading'){b.innerHTML='<span class="msg">연동 기능을 불러오는 중…</span>';return}
   if(!cloud)$('#st').textContent='이 브라우저에만 저장돼요 · 백업을 자주 복사해 두세요';
