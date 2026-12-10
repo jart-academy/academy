@@ -343,6 +343,7 @@ header h1{padding-right:56px}
 /* 구글 계정 연동 바 (지인용 웹 주소에서만) */
 .fbbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:12px 16px;margin:0 0 16px;font-size:14px}
 .fbbar .msg{flex:1 1 240px;color:var(--mute)}.fbbar .msg b{color:var(--ink)}
+.fbbar.warn{box-shadow:var(--sh),inset 4px 0 0 var(--vio);background:var(--vioBg)}.fbbar.warn .msg{line-height:1.7}
 .fbbar.on{box-shadow:var(--sh),inset 4px 0 0 #1aa260}.fbbar.on .msg b{color:#1aa260}
 .fbbar button{min-height:40px}
 .gbtn{display:inline-flex;align-items:center;gap:8px;background:#fff!important;color:#1f1f1f!important;border:1px solid #c7c7c7!important;font-weight:600}
@@ -1940,7 +1941,12 @@ function fbUI(user,state){
   if(state==='loading'){b.innerHTML='<span class="msg">연동 기능을 불러오는 중…</span>';return}
   if(!cloud)$('#st').textContent='이 브라우저에만 저장돼요 · 백업을 자주 복사해 두세요';
   if(state==='fail'){b.innerHTML='<span class="msg">연동 기능을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. 지금은 <b>이 브라우저에만</b> 저장돼요.</span>';return}
-  b.innerHTML=`<span class="msg"><b>PC·폰 연동</b> · 구글 계정으로 로그인하면 PC와 폰에서 같은 기록을 볼 수 있어요. 지금은 이 브라우저에만 저장돼요.</span><button class="gbtn" id="fbIn">${GSVG}구글로 로그인</button>`;
+  /* 앱으로 설치해 처음 열었는데 기록이 비어 있으면: 쓰던 브라우저와 저장 공간이 달라서일 수 있음을 안내 */
+  const inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const empty=inst&&!S.students.length;b.classList.toggle('warn',empty);
+  b.innerHTML=empty
+    ?`<span class="msg"><b>기록이 비어 있나요?</b> 설치한 앱은 쓰던 브라우저와 저장 공간이 따로일 수 있어요(아이폰, 다른 브라우저 등). 기록은 원래 브라우저에 그대로 있어요.<br>· 구글 로그인을 썼다면 → <b>로그인</b>하면 기록을 불러와요<br>· 로그인 없이 썼다면 → 원래 브라우저에서 <b>백업·복원</b>으로 백업한 뒤, 여기서 복원해 주세요</span><button class="gbtn" id="fbIn">${GSVG}구글로 로그인</button>`
+    :`<span class="msg"><b>PC·폰 연동</b> · 구글 계정으로 로그인하면 PC와 폰에서 같은 기록을 볼 수 있어요. 지금은 이 브라우저에만 저장돼요.</span><button class="gbtn" id="fbIn">${GSVG}구글로 로그인</button>`;
   $('#fbIn').onclick=fbLogin;
 }
 async function fbLogin(){

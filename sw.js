@@ -1,7 +1,7 @@
 // 학원 출결 관리 - 오프라인용 서비스 워커
 // 인터넷이 되면 항상 새 파일을 먼저 받고(업데이트 바로 반영), 끊겼을 때만 저장해 둔 파일을 씁니다.
 // 학생·출석·결제 기록은 여기서 다루지 않습니다(브라우저 저장소·구글 연동 그대로).
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `academy-${VERSION}`;
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
