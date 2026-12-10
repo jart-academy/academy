@@ -1941,7 +1941,7 @@ function fbUI(user,state){
   const b=$('#fbBar');b.hidden=false;b.classList.toggle('on',!!user);
   /* 로그인 중: 기본은 작게 접어 두고(이메일·로그아웃 숨김), 눌러서 펼침. 이 기기에 기억 */
   const pl=$('#fbPill');pl.hidden=!user;
-  if(user){const op=localStorage.getItem('fbBarOpen')==='1';b.hidden=!op;pl.setAttribute('aria-expanded',op);
+  if(user){const op=localStorage.getItem('fbBarOpen')==='1';b.hidden=!op;b.classList.remove('warn');pl.setAttribute('aria-expanded',op);
     pl.onclick=()=>{localStorage.setItem('fbBarOpen',op?'0':'1');fbUI(user)};if(!op)return;
     b.innerHTML=`<span class="msg"><b>● PC·폰 연동 중</b> · ${esc(user.email||'구글 계정')}</span><button id="fbOut">로그아웃</button><button class="fbx" id="fbFold" title="접기">숨기기</button>`;
     $('#fbFold').onclick=pl.onclick;
