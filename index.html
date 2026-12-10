@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2346e0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="출결관리">
 <title>학원 출결 관리</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -1983,6 +1987,8 @@ if(FB_HOST&&!APP)(async()=>{
     U.onAuthStateChanged(auth,user=>{fbUI(user);if(user&&!started){started=true;fbStart(F,fs,user.uid)}});
   }catch(e){fbUI(null,'fail')}
 })();
+/* ===== 앱 설치(PWA): 지인용 웹 주소에서만. 안드로이드 앱(APP) 안에서는 쓰지 않음 ===== */
+if('serviceWorker' in navigator&&!APP&&(FB_HOST||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
 </body>
