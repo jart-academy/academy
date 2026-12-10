@@ -1639,7 +1639,7 @@ async function sendMsg(kind,s,txt){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-msg]');if(!b)return;const [k,id]=b.dataset.msg.split('|'),s=byId(id);if(s)sendMsg(k,s)});
 function mPrevUpd(){const c={ac:$('#mAc').value.trim(),bank:$('#mBank').value.trim(),holder:$('#mHolder').value.trim()};
   const ov=S.students.find(s=>!ended(s)&&s.cur.length>s.plan);$('#msgPrev').textContent=fillMsg($('#mTpl').value||DEF_TPL,msgVals(c,ov||null))}
-function openMsgDlg(){const c=msgCfg();$('#mAc').value=c.ac||'';$('#mBank').value=c.bank||'';$('#mHolder').value=c.holder||'';$('#mPlace').value=c.place||'';$('#mTpl').value=c.tpl||DEF_TPL;$('#mAdv').open=false;mPrevUpd();$('#msgDlg').classList.add('open');$('#mAc').focus()}
+function openMsgDlg(){const c=msgCfg();$('#mAc').value=c.ac||'';$('#mBank').value=c.bank||'';$('#mHolder').value=c.holder||'';$('#mPlace').value=placeLink(c);$('#mTpl').value=c.tpl||DEF_TPL;$('#mAdv').open=false;mPrevUpd();$('#msgDlg').classList.add('open');$('#mAc').focus()}
 ['#mAc','#mBank','#mHolder','#mTpl'].forEach(q=>$(q).addEventListener('input',mPrevUpd));
 $('#mDef').onclick=()=>{$('#mTpl').value=DEF_TPL;mPrevUpd()};
 $('#mNo').onclick=()=>$('#msgDlg').classList.remove('open');
@@ -1819,10 +1819,12 @@ document.querySelectorAll('#lFilt button').forEach(b=>b.onclick=()=>{lFilter=b.d
 const lmShift=n=>{const m=lMonth||today().slice(0,7);lMonth=ymAdd(m,n);renderLead()};
 $('#lmPrev').onclick=()=>lmShift(-1);$('#lmNext').onclick=()=>lmShift(1);$('#lmNow').onclick=()=>{lMonth=null;renderLead()};
 /* 상담 문의 답장 문자 */
-function inqMsg(l){const c=msgCfg(),dt=parse(l.at||today());
-  return ['안녕하세요',c.ac?`${c.ac}입니다`:'','',`${dt.getMonth()+1}월 ${dt.getDate()}일에 수강 문의해주셔서 연락드렸어요`,'',
-    '수강 결정하시면 원하는 요일, 시간 말씀해주세요','그러면 스케줄 확정해서 안내드리겠습니다','',
-    '언제든 추가로 궁금한점 있으시면 이 번호로 연락주세요','감사합니다',...(c.place?['',c.place]:[])].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n').trim()}
+/* 스마트플레이스 링크: 설정에 저장한 링크, 없으면 지인 학원 주소(github.io)에서는 기본 링크 */
+const placeLink=c=>c.place||(FB_HOST?'https://naver.me/x0UPo2Ug':'');
+function inqMsg(l){const c=msgCfg(),dt=parse(l.at||today()),pl=placeLink(c);
+  return ['안녕하세요 😊',c.ac?`🎵 ${c.ac}입니다`:'','',`${dt.getMonth()+1}월 ${dt.getDate()}일에 수강 문의해주셔서 연락드렸어요`,'',
+    '수강 결정하시면 원하는 요일, 시간 말씀해주세요','그러면 스케줄 확정해서 안내드리겠습니다 📅','',
+    '언제든 추가로 궁금한점 있으시면 이 번호로 연락주세요','감사합니다 🙏',...(pl?['','📍 '+pl]:[])].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n').trim()}
 /* 체험 안내 문자 */
 function leadMsg(l){const c=msgCfg(),dt=l.td?parse(l.td):null,h=l.tt?+l.tt.slice(0,2):0,mi=l.tt?l.tt.slice(3):'00';
   const when=dt?`${dt.getMonth()+1}월 ${dt.getDate()}일 (${WD[dt.getDay()]}) ${h<12?'오전':'오후'} ${h>12?h-12:h}시${mi!=='00'?' '+(+mi)+'분':''}`:'';
