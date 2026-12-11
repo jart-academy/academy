@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#2346e0"/>
-  <rect x="112" y="136" width="288" height="256" rx="40" fill="#fff"/>
-  <rect x="112" y="136" width="288" height="72" rx="40" fill="#dfe6ff"/>
-  <rect x="112" y="180" width="288" height="28" fill="#dfe6ff"/>
-  <rect x="170" y="104" width="28" height="64" rx="14" fill="#fff"/>
-  <rect x="314" y="104" width="28" height="64" rx="14" fill="#fff"/>
-  <path d="M192 298l42 42 88-88" fill="none" stroke="#2346e0" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<rect width="512" height="512" rx="112" fill="#2346e0"/>
+<rect x="104" y="110" width="304" height="300" rx="36" fill="#fff"/>
+<rect x="104" y="110" width="304" height="70" rx="36" fill="#dfe6ff"/><rect x="104" y="150" width="304" height="30" fill="#dfe6ff"/>
+<g stroke="#c9d3f5" stroke-width="5"><line x1="140" y1="230" x2="372" y2="230"/><line x1="140" y1="260" x2="372" y2="260"/><line x1="140" y1="290" x2="372" y2="290"/><line x1="140" y1="320" x2="372" y2="320"/><line x1="140" y1="350" x2="372" y2="350"/></g>
+<path d="M290 214v120" stroke="#2346e0" stroke-width="20" stroke-linecap="round"/>
+<path d="M290 214c28 8 46 28 40 60" fill="none" stroke="#2346e0" stroke-width="16" stroke-linecap="round"/>
+<ellipse cx="264" cy="338" rx="34" ry="26" transform="rotate(-20 264 338)" fill="#2346e0"/>
+<path d="M150 300l26 26 44-50" fill="none" stroke="#22c55e" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg>
