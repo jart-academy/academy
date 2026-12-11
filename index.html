@@ -347,6 +347,7 @@ header h1{padding-right:56px}
 .fbbar.warn{box-shadow:var(--sh),inset 4px 0 0 var(--vio);background:var(--vioBg)}.fbbar.warn .msg{line-height:1.7}
 .fbbar.on{box-shadow:var(--sh),inset 4px 0 0 #1aa260}.fbbar.on .msg b{color:#1aa260}
 .fbbar button{min-height:40px}
+.fbbar.inapp{box-shadow:var(--sh),inset 4px 0 0 #f2a900;background:light-dark(#fff8e1,#3a3010)}.fbbar.inapp .msg b{color:var(--ink)}
 .fbbar .fbx{color:var(--mute);background:none}
 #fbPill{font-size:13px;padding:0 14px;height:44px;min-height:44px;border-radius:99px;background:rgb(255 255 255/.16);border:1px solid rgb(255 255 255/.3);color:#fff}#fbPill b{color:#3ddc84}
 @media(max-width:600px){#fbPill{width:44px;padding:0}#fbPill span{display:none}header.band .wrap>div:first-child{padding-right:104px}}
@@ -422,6 +423,7 @@ header h1{padding-right:56px}
 </div></header>
 
 <main class="band"><div class="wrap">
+  <div id="inApp" class="fbbar inapp" hidden></div>
   <div id="fbBar" class="fbbar" hidden></div>
   <div class="bar">
     <div class="datenav">
@@ -2002,6 +2004,16 @@ if(FB_HOST&&!APP)(async()=>{
     U.onAuthStateChanged(auth,user=>{fbUI(user);if(user&&!started){started=true;fbStart(F,fs,user.uid)}});
   }catch(e){fbUI(null,'fail')}
 })();
+/* 카카오톡 등 앱 안의 브라우저로 열면: 앱 설치·구글 로그인이 안 되므로 [크롬으로 열기] 안내 */
+if(!APP&&(FB_HOST||location.hostname==='localhost')){const ua=navigator.userAgent,inK=/KAKAOTALK/i.test(ua),
+    inA=inK||/NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(ua),and=/Android/i.test(ua),ios=/iPhone|iPad|iPod/i.test(ua);
+  if(inA){const u=location.href.split('#')[0],b=$('#inApp');b.hidden=false;
+    const go=()=>{if(and)location.href='intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u)+';end';
+      else if(inK)location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(u);
+      else copyTxt(u).then(ok=>ask('주소를 복사했어요','사파리나 크롬을 열고 주소창에 붙여넣기 해 주세요.\n\n'+u,null))};
+    b.innerHTML=`<span class="msg"><b>${inK?'카카오톡':'앱'} 안에서 열려 있어요.</b> 여기서는 앱 설치와 구글 로그인이 안 돼요. ${ios?'사파리':'크롬'}으로 열어서 써 주세요.</span><button class="pri" id="inGo">${ios?'사파리로 열기':'크롬으로 열기'}</button>`;
+    $('#inGo').onclick=go;
+    if(ios&&!inK)$('#inGo').textContent='주소 복사'}}
 /* 지인용 주소(크롬·엣지): 위쪽 [앱으로 설치] 버튼. 브라우저가 설치할 수 있다고 알려 줄 때만 보임 */
 if(!APP&&(FB_HOST||location.hostname==='localhost')){let ev=null;const b=$('#dInst');
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false;b.classList.add('pwa');b.textContent='앱으로 설치';
