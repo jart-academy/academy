@@ -321,7 +321,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 /* 테마 버튼·선택 창 */
 .tools{position:absolute;top:0;right:0;display:flex;gap:8px;align-items:center;z-index:2}
 #dInst{position:static!important}
-@media(max-width:600px){#dInst.pwa{display:none}}
+#bigInst{display:block;width:100%;min-height:64px;margin:0 0 16px;font-size:20px;font-weight:700;border-radius:var(--r);color:#fff;
+  background:linear-gradient(135deg,#2346e0,#4f7dff);box-shadow:0 8px 22px rgb(35 70 224/.3);border:0}#bigInst[hidden]{display:none}
+#bigInst:hover{filter:brightness(1.06)}
 #thBtn{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:rgb(255 255 255/.16);border:1px solid rgb(255 255 255/.3);display:grid;place-items:center}
 #thBtn:hover{background:rgb(255 255 255/.26)}
 #thBtn i{width:20px;height:20px;border-radius:50%;background:conic-gradient(#3460ff 0 25%,#0fa883 0 50%,#f2683a 0 75%,#7055f5 0);box-shadow:0 0 0 2px #fff}
@@ -424,6 +426,7 @@ header h1{padding-right:56px}
 
 <main class="band"><div class="wrap">
   <div id="inApp" class="fbbar inapp" hidden></div>
+  <button id="bigInst" class="biginst" hidden>📲 앱으로 설치하기</button>
   <div id="fbBar" class="fbbar" hidden></div>
   <div class="bar">
     <div class="datenav">
@@ -2014,11 +2017,23 @@ if(!APP&&(FB_HOST||location.hostname==='localhost')){const ua=navigator.userAgen
     b.innerHTML=`<span class="msg"><b>${inK?'카카오톡':'앱'} 안에서 열려 있어요.</b> 여기서는 앱 설치와 구글 로그인이 안 돼요. ${ios?'사파리':'크롬'}으로 열어서 써 주세요.</span><button class="pri" id="inGo">${ios?'사파리로 열기':'크롬으로 열기'}</button>`;
     $('#inGo').onclick=go;
     if(ios&&!inK)$('#inGo').textContent='주소 복사'}}
-/* 지인용 주소(크롬·엣지): 위쪽 [앱으로 설치] 버튼. 브라우저가 설치할 수 있다고 알려 줄 때만 보임 */
-if(!APP&&(FB_HOST||location.hostname==='localhost')){let ev=null;const b=$('#dInst');
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false;b.classList.add('pwa');b.textContent='앱으로 설치';
-    b.onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice.catch(()=>null);ev=null;b.hidden=true}});
-  addEventListener('appinstalled',()=>{ev=null;b.hidden=true;$('#st').textContent='앱으로 설치했어요 · 바탕화면·시작 메뉴의 아이콘으로 열 수 있어요'})}
+/* 지인용 주소: 첫 화면 큰 [📲 앱으로 설치하기] 버튼.
+   크롬·엣지·안드로이드: 브라우저가 설치 가능하다고 알려 줄 때만 보이고, 누르면 바로 설치 창.
+   아이폰 사파리: 바로 설치 창을 띄울 수 없어 '홈 화면에 추가' 방법 안내. 설치한 앱으로 열었거나 설치를 마치면 사라짐 */
+if(!APP&&(FB_HOST||location.hostname==='localhost')){let ev=null;const b=$('#bigInst'),ua=navigator.userAgent;
+  const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const inApp=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(ua);
+  const ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  const hide=()=>{b.hidden=true;ev=null};
+  if(!standalone()&&!inApp){
+    addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});
+    b.onclick=async()=>{
+      if(ev){const e=ev;e.prompt();const r=await e.userChoice.catch(()=>null);if(r&&r.outcome==='accepted')hide();else ev=e;return}
+      if(ios)ask('홈 화면에 앱으로 설치','1. 사파리 아래쪽(아이패드는 위쪽)의 공유 버튼(네모에 위쪽 화살표)을 눌러요.\n2. 목록을 내려서 [홈 화면에 추가]를 눌러요.\n3. 오른쪽 위 [추가]를 누르면 홈 화면에 앱 아이콘이 생겨요.',null)};
+    if(ios&&/Safari/i.test(ua)&&!/CriOS|FxiOS|EdgiOS/i.test(ua))b.hidden=false;
+    addEventListener('appinstalled',()=>{hide();$('#st').textContent='앱으로 설치했어요 · 바탕화면·홈 화면의 아이콘으로 열 수 있어요'});
+    matchMedia('(display-mode: standalone)').addEventListener('change',m=>{if(m.matches)hide()});
+  }}
 /* ===== 앱 설치(PWA): 지인용 웹 주소에서만. 안드로이드 앱(APP) 안에서는 쓰지 않음 ===== */
 if('serviceWorker' in navigator&&!APP&&(FB_HOST||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
