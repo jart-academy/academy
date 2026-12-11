@@ -321,6 +321,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 /* 테마 버튼·선택 창 */
 .tools{position:absolute;top:0;right:0;display:flex;gap:8px;align-items:center;z-index:2}
 #dInst{position:static!important}
+@media(max-width:600px){#dInst.pwa{display:none}}
 #thBtn{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:rgb(255 255 255/.16);border:1px solid rgb(255 255 255/.3);display:grid;place-items:center}
 #thBtn:hover{background:rgb(255 255 255/.26)}
 #thBtn i{width:20px;height:20px;border-radius:50%;background:conic-gradient(#3460ff 0 25%,#0fa883 0 50%,#f2683a 0 75%,#7055f5 0);box-shadow:0 0 0 2px #fff}
@@ -2001,6 +2002,11 @@ if(FB_HOST&&!APP)(async()=>{
     U.onAuthStateChanged(auth,user=>{fbUI(user);if(user&&!started){started=true;fbStart(F,fs,user.uid)}});
   }catch(e){fbUI(null,'fail')}
 })();
+/* 지인용 주소(크롬·엣지): 위쪽 [앱으로 설치] 버튼. 브라우저가 설치할 수 있다고 알려 줄 때만 보임 */
+if(!APP&&(FB_HOST||location.hostname==='localhost')){let ev=null;const b=$('#dInst');
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false;b.classList.add('pwa');b.textContent='앱으로 설치';
+    b.onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice.catch(()=>null);ev=null;b.hidden=true}});
+  addEventListener('appinstalled',()=>{ev=null;b.hidden=true;$('#st').textContent='앱으로 설치했어요 · 바탕화면·시작 메뉴의 아이콘으로 열 수 있어요'})}
 /* ===== 앱 설치(PWA): 지인용 웹 주소에서만. 안드로이드 앱(APP) 안에서는 쓰지 않음 ===== */
 if('serviceWorker' in navigator&&!APP&&(FB_HOST||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
