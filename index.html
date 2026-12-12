@@ -1605,9 +1605,9 @@ document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>{view=b.data
 document.addEventListener('click',e=>{if(e.target.closest('[data-a=dtop]'))scrollTo({top:0,behavior:'smooth'})});
 document.querySelectorAll('#filt button').forEach(b=>b.onclick=()=>{filter=b.dataset.f;
   document.querySelectorAll('#filt button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
-const shift=n=>{const d=parse($('#day').value||today());d.setDate(d.getDate()+n);$('#day').value=ymd(d);pick=null;render()};
+const shift=n=>{const d=parse($('#day').value||today());d.setDate(d.getDate()+n);$('#day').value=ymd(d);pick=null;if(ymd(d)===today())autoScr=true;render()};
 $('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);$('#tdy').onclick=()=>{$('#day').value=today();autoScr=true;render()};
-$('#q').oninput=render;$('#day').onchange=()=>{if(!$('#day').value)$('#day').value=today();render()};
+$('#q').oninput=render;$('#day').onchange=()=>{if(!$('#day').value)$('#day').value=today();if($('#day').value===today())autoScr=true;render()};
 $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText($('#bk').value);$('#cp').textContent='복사됨'}catch(e){$('#bk').select();try{document.execCommand('copy');$('#cp').textContent='복사됨'}catch(_){}}};
 $('#rs').onclick=()=>{try{const t=$('#bk').value;const d=JSON.parse(t.slice(t.indexOf('{')));if(!Array.isArray(d.students))throw 0;
   ask('복원','붙여넣은 내용으로 지금 데이터를 바꿀까요?',()=>change(()=>{if(!Array.isArray(d.cfg))d.cfg=S.cfg;S=norm(d)}))}catch(e){$('#st').textContent='복원할 수 없는 내용이에요.'}};
