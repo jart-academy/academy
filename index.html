@@ -822,8 +822,8 @@ function rateTxt(r){const p=pct(r);return p==null?'-':`<span class="rt${p<80?' l
 function render(){
   const day=$('#day').value,st=S.students;
   const ents=dayEntries(day),uniq=new Set(ents.filter(e=>!e.ab&&!e.lead).map(e=>e.s.id));
-  $('#sPlan').textContent=uniq.size;
-  $('#sToday').textContent=st.filter(s=>attended(s,day)).length;
+  $('#sPlan').textContent=ents.filter(e=>!e.ab&&!e.lead).length;
+  $('#sToday').textContent=st.reduce((a,s)=>a+attN(s,day),0);
   const dues=st.filter(s=>due(s)&&!ended(s));$('#sDue').textContent=dues.length;
   const over=dues.filter(s=>s.cur.length>s.plan),just=dues.filter(s=>s.cur.length===s.plan);
   msgBarUpd(over.length);$('#payCnt').hidden=!dues.length;$('#payCnt').textContent=dues.length;
