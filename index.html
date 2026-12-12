@@ -912,7 +912,7 @@ function renderDay(day,ents){
   if(nDone)vd.insertBefore($('#chk'),$('#dayList'));else vd.insertBefore($('#chk'),ti);
   $('#dayList').innerHTML=h;
   renderHits();
-  if(autoScr&&groups.length&&day===today()){autoScr=false;if(nDone){const t=$('#chk').firstElementChild||$('#doneBar');requestAnimationFrame(()=>scrollTo(0,t.getBoundingClientRect().top+scrollY-8))}}
+  if(autoScr&&groups.length&&day===today()){autoScr=false;if(nDone){const t=$('#chk').firstElementChild||$('#doneBar'); /* 마지막으로 체크한 수업이 화면 위쪽에 조금 보이게 */requestAnimationFrame(()=>scrollTo(0,Math.max(0,t.getBoundingClientRect().top+scrollY-Math.round(innerHeight*.26))))}}
 }
 function renderHits(){
   const q=$('#tq').value.trim();
