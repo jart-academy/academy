@@ -107,6 +107,7 @@ h2.s{font-size:20px;margin:0 0 12px;letter-spacing:-.02em}
 .ppl{display:grid;gap:8px}
 #dayList .row,#dayDone .row{background:var(--paper);box-shadow:none}
 #dayList .empty{border:0}
+.tag.mkw{background:#f1e8ff;color:#6b3fd1}.alert.mkd::before{background:#7c4dff}.alert.mkd{background:linear-gradient(90deg,#f5efff,var(--card) 70%)}.alert.mkd h2{color:#6b3fd1}.mkd .acts{flex-wrap:nowrap}.mkd .dbtn{white-space:nowrap}.mkd .dbtn.pri{background:#7c4dff;color:#fff;border-color:#7c4dff}
 .isplit{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}.statg .isplit b{display:inline;font-size:inherit;margin:0;color:var(--ink,inherit)}
 #dayDone[hidden]{display:none}.donebar{display:flex;align-items:center;gap:8px;margin:10px 0 2px;padding:9px 12px;border-radius:10px;background:#e9f8ef;color:#157a3c;font-size:15px;font-weight:600}.donebar span{flex:1}.donebar button{background:transparent;border:0;color:#157a3c;font-weight:700;padding:4px 6px;min-height:0}
 .list{display:grid;gap:10px}
@@ -609,15 +610,15 @@ header h1{padding-right:56px}
 </div></div>
 <div class="dlg" id="absDlg" role="dialog" aria-modal="true" aria-labelledby="aT"><div>
   <h3 id="aT"></h3>
-  <div class="seg" role="group" aria-label="종류" id="aMode"><button data-m="ab">결석 미리 등록</button><button data-m="mv">이번만 일정 변경</button></div>
+  <div class="seg" role="group" aria-label="종류" id="aMode"><button data-m="ab">결석</button><button data-m="mk">보강 일정 미정</button><button data-m="mv">일정 변경</button></div>
   <div class="from" id="aFrom"></div>
   <div id="aAb">
     <h4>결석 사유</h4><div class="pm" role="group" aria-label="결석 사유" id="aWhy"><button>시험</button><button>여행</button><button>질병</button><button>기타</button></div>
     <label>메모 (선택)<input id="aMemo" placeholder="예: 중간고사, 가족여행" autocomplete="off"></label>
-    <label style="margin-top:10px">여러 날 빠지면 마지막 날 (선택)<input type="date" id="aTo"></label>
+    <label style="margin-top:10px" id="aToL">여러 날 빠지면 마지막 날 (선택)<input type="date" id="aTo"></label>
   </div>
   <div id="aMv" hidden>
-    <h4>바뀐 수업</h4><div class="mvrow"><label>날짜<input type="date" id="mD"></label><label>시간<select id="mT"></select></label></div>
+    <h4 id="aMvH">바뀐 수업</h4><div class="mvrow"><label>날짜<input type="date" id="mD"></label><label>시간<select id="mT"></select></label></div>
   </div>
   <p class="note" id="aInfo"></p>
   <div class="err" id="aE"></div>
@@ -748,7 +749,9 @@ const egOfExtra=(s,x)=>s.eg||(x.from?egAt(s,x.from.d,x.from.t):false);
 const entSort=(a,b)=>a.t.localeCompare(b.t)||((a.s.pri||0)-(b.s.pri||0))||(a.eg?1:0)-(b.eg?1:0)||a.s.name.localeCompare(b.s.name,'ko');
 const egTag=s=>s.eg?'<span class="tag eg">일렉</span>':egAny(s)?'<span class="tag eg">일렉 일부</span>':'';
 const egTagE=e=>e.eg?'<span class="tag eg">일렉</span>':'';
-const absTxt=a=>a.r==='일정 변경'?`${fmt(a.mv)} ${a.mt?t12(a.mt):''}로 변경`:a.r+(a.m?' · '+a.m:'');
+const absTxt=a=>a.r==='일정 변경'?`${fmt(a.mv)} ${a.mt?t12(a.mt):''}로 변경${a.mkw?' (보강)':''}`:a.r+(a.m?' · '+a.m:'')+(a.mk===1?' · 보강 일정 미정':a.mk===2?' · 보강 없이 종료':'');
+/* 보강 일정 미정: 결석 기록 a.mk=1 (보강 없이 종료하면 2, 날짜가 정해지면 일정 변경으로 바뀌고 mkw=1) */
+const mkList=()=>{const out=[];S.students.forEach(s=>{if(ended(s))return;s.abs.forEach(a=>{if(a.mk===1)out.push({s,a})})});return out.sort((x,y)=>(x.a.d+(x.a.t||'')).localeCompare(y.a.d+(y.a.t||''))||x.s.name.localeCompare(y.s.name,'ko'))};
 const due=s=>s.cur.length>=s.plan;
 const startOf=s=>[s.since,firstAtt(s)].filter(Boolean).sort()[0]||null;
 const ended=s=>!!s.end&&s.end<today();
@@ -862,11 +865,16 @@ function riskList(){const td=today(),lim=addDaysY(td,-14),m4=addDaysY(td,-28),ou
     const nab=s.abs.filter(a=>a.r!=='일정 변경'&&a.d>=m4&&a.d<td&&!absAtt(s,a)).length;
     if(!last||last<lim||nab>=3)out.push({s,last,nab})});
   return out.sort((a,b)=>(a.last||'').localeCompare(b.last||'')||b.nab-a.nab)}
-function renderChk(){const ms=missedList(),rs=riskList();let h='';
+function renderChk(){const ms=missedList(),rs=riskList(),mks=mkList();let h='';
+  if(mks.length)h+=`<details class="alert soft chkd mkd" data-k="k"${chkOpen.k!==false?' open':''}><summary><h2>보강 일정 미정 ${mks.length}건</h2><span class="note">결석 후 보강 날짜를 아직 안 정한 수업이에요</span></summary><ul class="chkl2">${mks.map(({s,a})=>`<li><span><b>${esc(s.name)}</b> — ${fmt(a.d)}${a.t?' '+t12(a.t):''} 결석 · ${esc(a.r)}${a.m?' · '+esc(a.m):''} <span class="note" style="display:inline">(${dayDiff(a.d,today())>0?dayDiff(a.d,today())+'일 지남':a.d===today()?'오늘':'예정'})</span></span><span class="acts"><button class="dbtn pri" data-mku="go|${s.id}|${a.d}|${a.t||''}">날짜 정하기</button><button class="dbtn" data-mku="end|${s.id}|${a.d}|${a.t||''}">보강 없이 종료</button></span></li>`).join('')}</ul></details>`;
   if(ms.length)h+=`<details class="alert soft chkd" data-k="m"${chkOpen.m?' open':''}><summary><h2>출석 체크 안 된 지난 수업 ${ms.length}회</h2><span class="note">최근 ${MISS_DAYS}일 · 출석도 결석도 표시 안 된 수업이에요</span></summary><ul class="chkl2">${ms.map(e=>`<li><span><b>${fmt(e.d)} ${t12(e.t)}</b> ${esc(e.s.name)}${e.tmp?' <span class="tag v">☆ 변경·임시</span>':''}</span><span class="acts"><button class="dbtn" data-mk="a|${e.s.id}|${e.d}|${e.t}">출석</button><button class="dbtn" data-mk="b|${e.s.id}|${e.d}|${e.t}">결석·변경</button></span></li>`).join('')}</ul></details>`;
   if(rs.length)h+=`<details class="alert soft chkd" data-k="r"${chkOpen.r?' open':''}><summary><h2>오래 안 온 학생 ${rs.length}명</h2><span class="note">2주 넘게 출석이 없거나, 최근 4주 결석 3회 이상</span></summary><ul class="chkl2">${rs.map(r=>`<li><span><b>${esc(r.s.name)}</b> — 마지막 출석 ${r.last?`${fmt(r.last)} (${dayDiff(r.last,today())}일 전)`:'없음'}${r.nab?` · 최근 4주 결석 ${r.nab}회`:''}</span><span class="acts"><button class="dbtn" data-rk="${r.s.id}">학생 정보</button></span></li>`).join('')}</ul></details>`;
   $('#chk').innerHTML=h;bkWarnUpd()}
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('chkd'))chkOpen[d.dataset.k]=d.open},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mku]');if(!b)return;const [k,id,d,t]=b.dataset.mku.split('|'),s=byId(id);if(!s)return;
+  const a=s.abs.find(a=>a.mk===1&&a.d===d&&(a.t||'')===t);if(!a)return;
+  if(k==='go'){openAbs(s,d,t||(slotsOf(s,d)[0]||'16:00'));AB.mode='mv';AB.mk=1;$('#mD').value=d<today()?today():addDays(d,1);$('#aT').textContent=s.name+' 보강 날짜 정하기';$('#aFrom').innerHTML=`결석한 수업: <b>${fmt(d)}${t?' '+t12(t):''}</b> · ${esc(a.r)}${a.m?' · '+esc(a.m):''}`;absUpd();return}
+  ask('보강 없이 종료',`${s.name} 학생의 ${fmt(d)}${t?' '+t12(t):''} 결석을 보강 없이 끝낼까요? 결석으로만 남고 알림에서 빠져요.`,()=>change(()=>{a.mk=2;a.mkEnd=today()}))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(b){const [k,id,d,t]=b.dataset.mk.split('|'),s=byId(id);if(!s)return;
     if(k==='a'){if(change(()=>{if(attAt(s,d,t))return;s.log.push({t:'a',d,h:t});const lp=lastPay(s);if(!lp||d>=lp){s.cur.push(d);s.cur.sort()}if(s.since&&d<s.since)s.since=d}))
       $('#st').textContent=`${s.name} ${fmt(d)} 출석을 기록했어요 · `+$('#st').textContent}
@@ -893,7 +901,7 @@ function renderDay(day,ents){
     if(e.lead)return leadRow(e.lead);
     const s=e.s,on=e.rec?attended(s,day):attAt(s,day,e.t);
     if(e.ab&&(!on||e.ab.r==='일정 변경'))return `<div class="row abs${e.eg?' eg':''}"><div>
-      <div class="nm"><button type="button" class="nmb" data-ed="${s.id}" title="눌러서 정보·시간표 수정">${esc(s.name)}</button> ${egTagE(e)} <span class="tag ab">${e.ab.r==='일정 변경'?'일정 변경':'결석'}</span></div>
+      <div class="nm"><button type="button" class="nmb" data-ed="${s.id}" title="눌러서 정보·시간표 수정">${esc(s.name)}</button> ${egTagE(e)} <span class="tag ab">${e.ab.r==='일정 변경'?'일정 변경':'결석'}</span>${e.ab.mk===1?' <span class="tag mkw">보강 미정</span>':''}</div>
       <div class="note">${esc(absTxt(e.ab))}</div>${miniDots(s)}</div>
       <div class="acts"><button data-a="unabs" data-id="${s.id}" data-d="${day}" data-t="${e.t}">${e.ab.r==='일정 변경'?'변경 취소':'결석 취소'}</button></div></div>`;
     const x=e.rec?'':e.tmp?`<button class="sm" data-a="untmp" data-x="${e.tmp}" aria-label="${esc(s.name)} ${e.from?'일정 변경':'임시 등록'} 취소">${e.from?'변경 취소':'임시 취소'}</button>`
@@ -1308,11 +1316,14 @@ function openAbs(s,day,t){
 function absUpd(){if(!AB)return;
   $('#aMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===AB.mode));
   $('#aWhy').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===AB.why));
-  $('#aAb').hidden=AB.mode!=='ab';$('#aMv').hidden=AB.mode!=='mv';
+  $('#aAb').hidden=AB.mode==='mv';$('#aMv').hidden=AB.mode!=='mv';$('#aToL').hidden=AB.mode==='mk';
+  if(AB.mode==='mk'){$('#aInfo').textContent='이번 수업은 결석으로 표시되고, 보강 날짜가 정해질 때까지 ‘보강 일정 미정’ 알림에 남아요. 날짜가 정해지면 알림에서 [날짜 정하기]를 눌러 주세요.';$('#aOk').textContent='보강 미정 등록';return}
   if(AB.mode==='ab'){const ds=absDays(AB.s,AB.day,$('#aTo').value);
     $('#aInfo').textContent=ds.length>1?`${fmt(ds[0])} ~ ${fmt(ds[ds.length-1])} 사이 수업 ${ds.length}회가 결석으로 표시돼요.`:'시간표에는 그대로 보이고 ‘결석’으로 표시돼요. 출석률 계산에서는 빠져요.';
     $('#aOk').textContent='결석 등록'}
+  else if(AB.mk){$('#aInfo').textContent=`보강 수업은 정한 날짜 시간표에 ☆ 표시로 보이고, 보강 일정 미정 알림에서 빠져요.`;$('#aOk').textContent='보강 등록'}
   else{$('#aInfo').textContent=`원래 수업은 ‘일정 변경’으로, 바뀐 수업은 ☆ 표시로 보여요. 이번 한 번만 적용돼요.`;$('#aOk').textContent='일정 변경'}
+  $('#aMode').hidden=!!AB.mk;$('#aMvH').textContent=AB.mk?'보강 수업':'바뀐 수업';
 }
 $('#aMode').onclick=e=>{const b=e.target.closest('[data-m]');if(b){AB.mode=b.dataset.m;$('#aE').textContent='';absUpd()}};
 $('#aWhy').onclick=e=>{const b=e.target.closest('button');if(b){AB.why=b.textContent;absUpd()}};
@@ -1321,21 +1332,21 @@ $('#aNo').onclick=()=>$('#absDlg').classList.remove('open');
 $('#absDlg').onclick=e=>{if(e.target.id==='absDlg')$('#absDlg').classList.remove('open')};
 $('#aOk').onclick=()=>{
   const {s,day,t}=AB;
-  if(AB.mode==='ab'){const ds=absDays(s,day,$('#aTo').value),m=$('#aMemo').value.trim();
+  if(AB.mode!=='mv'){const mk=AB.mode==='mk',ds=mk?[day]:absDays(s,day,$('#aTo').value),m=$('#aMemo').value.trim();
     $('#absDlg').classList.remove('open');
     let nx=0;
     change(()=>{ds.forEach(d=>{const tt=d===day?t:null,old=absOf(s,d,tt);if(old&&old.r==='일정 변경')return;
       /* 이미 출석 체크된 수업을 결석으로 바꾸면 그 수업의 출석도 취소 */
       if(tt){if(attAt(s,d,tt)){attRemove(s,d,tt);nx++}}else while(attN(s,d)>0){attRemove(s,d,null);nx++}
-      s.abs=s.abs.filter(a=>!(a.d===d&&(!tt||!a.t||a.t===tt)));const a={d,r:AB.why};if(tt)a.t=tt;if(m)a.m=m;s.abs.push(a)})});
-    $('#st').textContent=`${s.name} 결석 ${ds.length}회를 등록했어요${nx?` (출석 체크 ${nx}회 취소)`:''} · `+$('#st').textContent;return}
+      s.abs=s.abs.filter(a=>!(a.d===d&&(!tt||!a.t||a.t===tt)));const a={d,r:AB.why};if(tt)a.t=tt;if(m)a.m=m;if(mk)a.mk=1;s.abs.push(a)})});
+    $('#st').textContent=`${s.name} ${mk?'보강 일정 미정':'결석 '+ds.length+'회'}으로 등록했어요${nx?` (출석 체크 ${nx}회 취소)`:''} · `+$('#st').textContent;return}
   const nd=$('#mD').value,nt=$('#mT').value;
   if(!nd){$('#aE').textContent='바뀐 날짜를 골라 주세요.';return}
   if(nd===day&&nt===t){$('#aE').textContent='원래 수업과 같은 날짜·시간이에요.';return}
-  $('#absDlg').classList.remove('open');const wasAtt=attAt(s,day,t);
+  $('#absDlg').classList.remove('open');const wasAtt=attAt(s,day,t),mkw=AB.mk||(s.abs.some(a=>a.d===day&&(!a.t||a.t===t)&&a.mk===1)?1:0);
   change(()=>{if(wasAtt)attRemove(s,day,t); /* 원래 시간에 체크된 출석은 취소 */
     s.abs=s.abs.filter(a=>!(a.d===day&&(!a.t||a.t===t)));S.extra=S.extra.filter(x=>!(x.sid===s.id&&x.from&&x.from.d===day&&(!x.from.t||x.from.t===t)));
-    s.abs.push({d:day,t,r:'일정 변경',mv:nd,mt:nt});S.extra.push({id:uid(),sid:s.id,d:nd,t:nt,from:{d:day,t}})});
+    s.abs.push(Object.assign({d:day,t,r:'일정 변경',mv:nd,mt:nt},mkw?{mkw:1}:{}));S.extra.push({id:uid(),sid:s.id,d:nd,t:nt,from:{d:day,t}})});
   $('#st').textContent=`${s.name} 수업을 ${fmt(nd)} ${nt}로 바꿨어요${wasAtt?' (원래 시간 출석 체크 취소)':''} · `+$('#st').textContent;
 };
 
