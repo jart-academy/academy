@@ -107,6 +107,7 @@ h2.s{font-size:20px;margin:0 0 12px;letter-spacing:-.02em}
 .ppl{display:grid;gap:8px}
 #dayList .row,#dayDone .row{background:var(--paper);box-shadow:none}
 #dayList .empty{border:0}
+#aMode{display:grid;grid-template-columns:1fr 1fr;overflow:visible}#aMode[hidden]{display:none}#aMode button{width:100%}#aMode [data-m=mk]{grid-column:1/-1;justify-self:center;width:50%}
 .tag.mkw{background:#f1e8ff;color:#6b3fd1}.alert.mkd::before{background:#7c4dff}.alert.mkd{background:linear-gradient(90deg,#f5efff,var(--card) 70%)}.alert.mkd h2{color:#6b3fd1}.mkd .acts{flex-wrap:nowrap}.mkd .dbtn{white-space:nowrap}.mkd .dbtn.pri{background:#7c4dff;color:#fff;border-color:#7c4dff}
 .isplit{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}.statg .isplit b{display:inline;font-size:inherit;margin:0;color:var(--ink,inherit)}
 #dayDone[hidden]{display:none}.donebar{display:flex;align-items:center;gap:8px;margin:10px 0 2px;padding:9px 12px;border-radius:10px;background:#e9f8ef;color:#157a3c;font-size:15px;font-weight:600}.donebar span{flex:1}.donebar button{background:transparent;border:0;color:#157a3c;font-weight:700;padding:4px 6px;min-height:0}
@@ -610,7 +611,7 @@ header h1{padding-right:56px}
 </div></div>
 <div class="dlg" id="absDlg" role="dialog" aria-modal="true" aria-labelledby="aT"><div>
   <h3 id="aT"></h3>
-  <div class="seg" role="group" aria-label="종류" id="aMode"><button data-m="ab">결석</button><button data-m="mk">보강 일정 미정</button><button data-m="mv">일정 변경</button></div>
+  <div class="seg" role="group" aria-label="종류" id="aMode"><button data-m="ab">결석</button><button data-m="mv">일정 변경</button><button data-m="mk">보강 일정 미정</button></div>
   <div class="from" id="aFrom"></div>
   <div id="aAb">
     <h4>결석 사유</h4><div class="pm" role="group" aria-label="결석 사유" id="aWhy"><button>시험</button><button>여행</button><button>질병</button><button>기타</button></div>
