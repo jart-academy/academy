@@ -1323,15 +1323,20 @@ $('#aOk').onclick=()=>{
   const {s,day,t}=AB;
   if(AB.mode==='ab'){const ds=absDays(s,day,$('#aTo').value),m=$('#aMemo').value.trim();
     $('#absDlg').classList.remove('open');
-    change(()=>{ds.forEach(d=>{const tt=d===day?t:null,old=absOf(s,d,tt);if(old&&old.r==='일정 변경')return;s.abs=s.abs.filter(a=>!(a.d===d&&(!tt||!a.t||a.t===tt)));const a={d,r:AB.why};if(tt)a.t=tt;if(m)a.m=m;s.abs.push(a)})});
-    $('#st').textContent=`${s.name} 결석 ${ds.length}회를 등록했어요 · `+$('#st').textContent;return}
+    let nx=0;
+    change(()=>{ds.forEach(d=>{const tt=d===day?t:null,old=absOf(s,d,tt);if(old&&old.r==='일정 변경')return;
+      /* 이미 출석 체크된 수업을 결석으로 바꾸면 그 수업의 출석도 취소 */
+      if(tt){if(attAt(s,d,tt)){attRemove(s,d,tt);nx++}}else while(attN(s,d)>0){attRemove(s,d,null);nx++}
+      s.abs=s.abs.filter(a=>!(a.d===d&&(!tt||!a.t||a.t===tt)));const a={d,r:AB.why};if(tt)a.t=tt;if(m)a.m=m;s.abs.push(a)})});
+    $('#st').textContent=`${s.name} 결석 ${ds.length}회를 등록했어요${nx?` (출석 체크 ${nx}회 취소)`:''} · `+$('#st').textContent;return}
   const nd=$('#mD').value,nt=$('#mT').value;
   if(!nd){$('#aE').textContent='바뀐 날짜를 골라 주세요.';return}
   if(nd===day&&nt===t){$('#aE').textContent='원래 수업과 같은 날짜·시간이에요.';return}
-  $('#absDlg').classList.remove('open');
-  change(()=>{s.abs=s.abs.filter(a=>!(a.d===day&&(!a.t||a.t===t)));S.extra=S.extra.filter(x=>!(x.sid===s.id&&x.from&&x.from.d===day&&(!x.from.t||x.from.t===t)));
+  $('#absDlg').classList.remove('open');const wasAtt=attAt(s,day,t);
+  change(()=>{if(wasAtt)attRemove(s,day,t); /* 원래 시간에 체크된 출석은 취소 */
+    s.abs=s.abs.filter(a=>!(a.d===day&&(!a.t||a.t===t)));S.extra=S.extra.filter(x=>!(x.sid===s.id&&x.from&&x.from.d===day&&(!x.from.t||x.from.t===t)));
     s.abs.push({d:day,t,r:'일정 변경',mv:nd,mt:nt});S.extra.push({id:uid(),sid:s.id,d:nd,t:nt,from:{d:day,t}})});
-  $('#st').textContent=`${s.name} 수업을 ${fmt(nd)} ${nt}로 바꿨어요 · `+$('#st').textContent;
+  $('#st').textContent=`${s.name} 수업을 ${fmt(nd)} ${nt}로 바꿨어요${wasAtt?' (원래 시간 출석 체크 취소)':''} · `+$('#st').textContent;
 };
 
 /* 보류 (한동안 쉼 · 일정 미정) */
@@ -1607,7 +1612,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-a=dtop]'))scrol
 document.querySelectorAll('#filt button').forEach(b=>b.onclick=()=>{filter=b.dataset.f;
   document.querySelectorAll('#filt button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
 const shift=n=>{const d=parse($('#day').value||today());d.setDate(d.getDate()+n);$('#day').value=ymd(d);pick=null;if(ymd(d)===today())autoScr=true;render()};
-$('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);$('#tdy').onclick=()=>{$('#day').value=today();autoScr=true;render()};
+$('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);$('#tdy').onclick=()=>{$('#day').value=today();view='day';autoScr=true;pick=null;render();if(!$('#doneBar'))scrollTo(0,0)};
 $('#q').oninput=render;$('#day').onchange=()=>{if(!$('#day').value)$('#day').value=today();if($('#day').value===today())autoScr=true;render()};
 $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText($('#bk').value);$('#cp').textContent='복사됨'}catch(e){$('#bk').select();try{document.execCommand('copy');$('#cp').textContent='복사됨'}catch(_){}}};
 $('#rs').onclick=()=>{try{const t=$('#bk').value;const d=JSON.parse(t.slice(t.indexOf('{')));if(!Array.isArray(d.students))throw 0;
