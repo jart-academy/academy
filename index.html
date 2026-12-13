@@ -107,6 +107,7 @@ h2.s{font-size:20px;margin:0 0 12px;letter-spacing:-.02em}
 .ppl{display:grid;gap:8px}
 #dayList .row,#dayDone .row{background:var(--paper);box-shadow:none}
 #dayList .empty{border:0}
+.isplit{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}.statg .isplit b{display:inline;font-size:inherit;margin:0;color:var(--ink,inherit)}
 #dayDone[hidden]{display:none}.donebar{display:flex;align-items:center;gap:8px;margin:10px 0 2px;padding:9px 12px;border-radius:10px;background:#e9f8ef;color:#157a3c;font-size:15px;font-weight:600}.donebar span{flex:1}.donebar button{background:transparent;border:0;color:#157a3c;font-weight:700;padding:4px 6px;min-height:0}
 .list{display:grid;gap:10px}
 .row{border-radius:16px;padding:14px 16px;background:var(--card);box-shadow:var(--sh);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;position:relative}
@@ -1690,24 +1691,28 @@ function incRange(b){b=b||incBase||$('#day').value||today();
   if(incMode==='w'){const [a,z]=weekRange(b);return {a,z,n:7}}
   const a=b.slice(0,7)+'-01',dt=parse(a);dt.setMonth(dt.getMonth()+1);dt.setDate(0);const z=ymd(dt);return {a,z,n:+z.slice(8)}}
 /* 기간 [wa,wb]의 실제 수익·출석·결석·변경 */
-function incCalc(wa,wb){const per={};let act=0,nA=0,nE=0,tAb=0,tMv=0,aE=0;
+/* 출석 1회가 원래 시간표 수업인지: 정규 요일·시간이거나, 같은 기간 안에서 옮긴 수업 */
+function attOrig(s,l,wa,wb){const h=attH(s,l),d=l.d,w=parse(d).getDay();if(!h)return false;
+  const x=S.extra.find(x=>x.sid===s.id&&x.d===d&&x.t===h);if(x)return !!(x.from&&x.from.d>=wa&&x.from.d<=wb);
+  if(!shown(s,d)||!schedAt(s,d).some(x=>x.w===w&&x.t===h))return false;const a=absOf(s,d,h);return !(a&&a.r==='일정 변경')}
+function incCalc(wa,wb){const per={};let act=0,nA=0,nE=0,tAb=0,tMv=0,aE=0,nO=0;
   S.students.forEach(s=>s.log.forEach(l=>{if(l.t!=='a'||l.d<wa||l.d>wb)return;const eg=sesEg(s,l.d,l.h),v=sesProfit(s,eg);
-    const r=per[s.id]=per[s.id]||{s,n:0,e:0,v:0,ab:0,mv:0};r.n++;if(eg)r.e++;r.v+=v;act+=v;eg?nE++:nA++}));
+    const r=per[s.id]=per[s.id]||{s,n:0,e:0,v:0,ab:0,mv:0};r.n++;if(eg)r.e++;r.v+=v;act+=v;eg?nE++:nA++;if(attOrig(s,l,wa,wb))nO++}));
   /* 결석 / 기간 밖으로 변경 (기간 안 변경은 옮긴 날의 출석·결석으로 셈) */
   S.students.forEach(s=>s.abs.forEach(a=>{if(a.d<wa||a.d>wb||absAtt(s,a))return;
     const mv=a.r==='일정 변경';if(mv&&a.mv&&a.mv>=wa&&a.mv<=wb)return;
     const r=per[s.id]=per[s.id]||{s,n:0,e:0,v:0,ab:0,mv:0};if(mv){r.mv++;tMv++}else{r.ab++;tAb++;if(sesEg(s,a.d,a.t))aE++}}));
-  return {per,act,nA,nE,tAb,tMv,aE}}
+  return {per,act,nA,nE,tAb,tMv,aE,nO}}
 function renderInc(){
   const td=today(),c=incCfg(),{a:wa,z:wb,n:nd}=incRange(),isNow=td>=wa&&td<=wb,W=incMode==='w',U=W?'주':'달';
   document.querySelectorAll('#iMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===incMode));
   $('#iNow').textContent='이번 '+U;
   $('#iTitle').textContent=(isNow?'이번 '+U:W?fmt(wa)+' 주':`${+wa.slice(0,4)}년 ${+wa.slice(5,7)}월`)+` 수익 (${fmt(wa)} ~ ${fmt(wb)})`;
-  const {per,act,nA,nE,tAb,tMv,aE}=incCalc(wa,wb);
+  const {per,act,nA,nE,tAb,tMv,aE,nO}=incCalc(wa,wb);
   /* 원래 시간표 상의 총 수업 (결석·변경 반영 전, 정규 일정만) */
   const {a:oA,e:oE}=weekOrig(wa,nd);
   const sp=(a,e)=>`<small>(일반 ${a} · 일렉 ${e})</small>`;
-  $('#iCnt').innerHTML=`<div>총 수업<b>${oA+oE}회</b>${sp(oA,oE)}</div><div>출석<b>${nA+nE}회</b>${sp(nA,nE)}</div><div>결석<b>${tAb}회</b>${sp(tAb-aE,aE)}</div><div>변경<b>${tMv}회</b><small>다른 ${U}로 옮긴 수업</small></div>`;
+  $('#iCnt').innerHTML=`<div>총 수업<b>${oA+oE}회</b>${sp(oA,oE)}</div><div>출석<b>${nA+nE}회</b>${sp(nA,nE)}<small class="isplit">원래 수업 <b>${nO}</b> · 옮겨 온·임시 <b>${nA+nE-nO}</b></small></div><div>결석<b>${tAb}회</b>${sp(tAb-aE,aE)}</div><div>변경<b>${tMv}회</b><small>다른 ${U}로 옮긴 수업</small></div>`;
   /* 예상: 실제 + 오늘 이후 아직 출석 안 한 남은 수업 */
   const ws=weekSessions(wa,nd);
   let rest=0,nR=0,nRE=0;ws.forEach(e=>{if(e.d<td||attAt(e.s,e.d,e.t))return;
