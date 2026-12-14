@@ -286,7 +286,7 @@ input,select,textarea{background:var(--card);border-color:var(--line)}
 .chip{background:transparent}
 .reg th,.t th{color:var(--mute)}
 .reg td.cnt{color:var(--blue)}
-#formSec{border-top:4px solid var(--blue)}
+#formSec{border-top:4px solid var(--blue)}#formSec.flash{animation:fflash 1.6s ease}@keyframes fflash{0%,40%{box-shadow:0 0 0 4px #7c9bff}100%{box-shadow:var(--sh)}}
 .sched,.past{background:var(--paper)}
 .pm button[aria-pressed=true],.pm button[aria-pressed=true]:hover{background:var(--blue);color:#fff}
 .hits button[aria-pressed=true],.hits button[aria-pressed=true]:hover{background:var(--vio);color:#fff}
@@ -1851,8 +1851,8 @@ function leadRow(l){return `<div class="row tmp lead${l.subj==='일렉'?' eg':''
   <div class="note">${esc(whoTxt(l))} · 경험 ${esc(l.exp||'-')}${l.tel?' · '+esc(l.tel):''}${l.memo?' · '+esc(l.memo):''}</div></div>
   <div class="acts">${l.st==='trial'?`<button class="chk" data-ld="tried|${l.id}">체험 완료</button>`:''}<button class="sm" data-ld="edit|${l.id}">상담 카드</button></div></div>`}
 function leadCard(l){const td=today(),b=(k,t,c='dbtn')=>`<button class="${c}" data-ld="${k}|${l.id}">${t}</button>`;let a='';
-  if(l.st==='new')a=b('trial','체험 잡기','dbtn pri')+b('hold','보류')+b('lost','미등록');
-  else if(l.st==='trial')a=b('tried','체험 완료','dbtn pri')+b('edit','일정 변경')+b('m','체험 안내 문자')+b('c','복사');
+  if(l.st==='new')a=b('trial','체험 잡기','dbtn pri')+b('reg','등록하기')+b('hold','보류')+b('lost','미등록');
+  else if(l.st==='trial')a=b('tried','체험 완료','dbtn pri')+b('reg','등록하기')+b('edit','일정 변경')+b('m','체험 안내 문자')+b('c','복사');
   else if(l.st==='tried')a=b('reg','등록하기','dbtn pri')+b('hold','보류')+b('lost','미등록');
   else if(l.st==='hold')a=b('reg','등록하기','dbtn pri')+b('trial','체험 잡기')+b('lost','미등록');
   else if(l.st==='won')a=l.sid&&byId(l.sid)?b('stu','학생 정보'):'';
@@ -1894,7 +1894,11 @@ $('#ldOk').onclick=()=>{const name=$('#ldName').value.trim(),st=$('#ldSt').value
     at:$('#ldAt').value||today(),want:$('#ldWant').value.trim(),st,next:$('#ldNext').value,td,tt,memo:$('#ldMemo').value.trim()};
   Object.keys(o).forEach(k=>{if(o[k]===''||o[k]===false)delete o[k]});
   $('#leadDlg').classList.remove('open');const l=LD;
-  change(()=>{if(l){['tel','age','adult','want','next','td','tt','memo'].forEach(k=>delete l[k]);Object.assign(l,o)}else S.cfg.push({id:'lead_'+uid(),k:'lead',...o})});
+  /* 진행 상태를 ‘등록’으로 저장하면: 학생 추가 화면으로 (학생으로 추가하면 그때 ‘등록’이 됨) */
+  const goReg=st==='won'&&!(l&&l.sid&&byId(l.sid));if(goReg)o.st=l&&l.st!=='won'?l.st:'new';
+  let nl=null;
+  change(()=>{if(goReg&&!l){nl={id:'lead_'+uid(),k:'lead',...o};S.cfg.push(nl);return}if(l){['tel','age','adult','want','next','td','tt','memo'].forEach(k=>delete l[k]);Object.assign(l,o)}else S.cfg.push({id:'lead_'+uid(),k:'lead',...o})});
+  if(goReg){leadReg(leadById((l||nl).id)||l||nl);return}
   $('#st').textContent=(l?`${name} 상담 카드를 고쳤어요 · `:`${name} 상담을 등록했어요 · `)+$('#st').textContent};
 $('#ldDel').onclick=()=>{const l=LD;if(!l)return;$('#leadDlg').classList.remove('open');
   ask('상담 삭제',`${l.name} 상담 기록을 지울까요?`,()=>change(()=>{S.cfg=S.cfg.filter(x=>x!==l)}),'삭제')};
@@ -1923,9 +1927,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ld]');if(!
   else if(k==='m'||k==='c')sendMsg(k,{tel:l.tel,name:l.name},leadMsg(l));
   else if(k==='im'||k==='ic')sendMsg(k.slice(1),{tel:l.tel,name:l.name},inqMsg(l));
   else if(k==='stu'){const s=byId(l.sid);if(s){view='all';$('#q').value=s.name;render();scrollTo(0,0)}}
-  else if(k==='reg'){resetForm();LREG=l.id;$('#nName').value=l.name;if(l.tel)$('#nTel').value=l.tel;$('#nAdult').checked=!!l.adult;$('#nEg').checked=l.subj==='일렉';
+  else if(k==='reg')leadReg(l)});
+/* 상담 → 학생 추가 화면으로 (이름·연락처 등 채워서) */
+function leadReg(l){{resetForm();LREG=l.id;$('#nName').value=l.name;if(l.tel)$('#nTel').value=l.tel;$('#nAdult').checked=!!l.adult;$('#nEg').checked=l.subj==='일렉';
     if(l.memo)$('#nNote').value=l.memo;$('#formSec').scrollIntoView({behavior:'smooth',block:'start'});
-    $('#st').textContent=`${l.name} 정보를 학생 추가 칸에 넣었어요. 요금과 수업 시간을 고르고 ‘추가’를 눌러 주세요 · `+$('#st').textContent}});
+    $('#st').textContent=`${l.name} 정보를 학생 추가 칸에 넣었어요. 요금과 수업 시간을 고르고 ‘추가’를 눌러 주세요 · `+$('#st').textContent;
+  $('#formSec').classList.remove('flash');void $('#formSec').offsetWidth;$('#formSec').classList.add('flash')}}
 
 /* 하루 시간표: 이름 누르면 정보·시간표 수정 화면 */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!b)return;const s=byId(b.dataset.ed);if(s)startEdit(s)});
