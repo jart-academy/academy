@@ -1586,7 +1586,7 @@ function feeSet(v,direct){
   $('#nFee').value=v?v.toLocaleString('ko-KR'):'';$('#nFee').hidden=feeMode!=='d';
   $('#feeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fee===''?feeMode==='d':+b.dataset.fee===feeMode));
 }
-const planFor=n=>!n?null:n<200000?'4':n<350000?'8':'12'; /* 35만 원 이상은 주1회 3개월 선결제. 24회는 직접 선택 */
+const planFor=n=>!n?null:n<200000?'4':n<350000?'8':n<650000?'12':'24'; /* 35만 원 이상 주1회 3개월, 65만 원 이상 주2회 3개월 선결제 */
 function planAuto(n){const pl=planFor(n);if(pl&&$('#nPlan').value!==pl){$('#nPlan').value=pl;$('#nPlan').dispatchEvent(new Event('change'))}}
 function feeLbl(){$('#feeL').textContent=pre3($('#nPlan').value)?'3개월 수강료 (총액)':'월 수강료'}
 $('#nPlan').addEventListener('change',feeLbl);
