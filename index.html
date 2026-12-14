@@ -202,6 +202,7 @@ table.t{width:100%;border-collapse:collapse}
 .past[open]{padding-bottom:14px}
 .pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .past h3{font-size:15px;margin:14px 0 8px}
+.xdots{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.xdots button{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:2px solid #c9d3f5;background:var(--card);font-size:13px;font-weight:700;color:var(--mute)}.xdots button.on{background:var(--blue,#3460ff);border-color:var(--blue,#3460ff);color:#fff}.xdots button.base{background:#9fb3f7;border-color:#9fb3f7;color:#fff;cursor:default}
 .xrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.xrow b{min-width:3.5em;font-variant-numeric:tabular-nums}
 .xprev{margin-top:8px;font-size:14px;font-weight:500;color:var(--blue)}.xprev.warn{color:var(--red)}
 .fbtn{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
@@ -573,7 +574,7 @@ header h1{padding-right:56px}
         <div class="join2"><input type="month" id="nJoin" aria-label="수강 시작 연월"><input id="nMon" inputmode="numeric" placeholder="또는 몇 개월 차" aria-label="지금 몇 개월 차" autocomplete="off"></div>
         <div class="note" id="nJoinT"></div></div>
       <label class="chkl w"><input type="checkbox" id="nEg"> <span><b style="font-weight:600">일렉기타 수강생</b> <span class="note" style="display:inline">(시간표에 E 표시)</span></span></label>
-      <div class="sched"><h3>정규 수업 시간 (월~일, 오전 9시~오후 8시)</h3><div id="slots"></div><button type="button" class="sm" id="addSlot">+ 수업 시간 추가</button>
+      <div class="sched"><h3>정규 수업 시간 (월~일, 오전 9시~오후 9시)</h3><div id="slots"></div><button type="button" class="sm" id="addSlot">+ 수업 시간 추가</button>
         <div id="shWhenBox" hidden style="margin-top:12px"><div class="note" style="margin-bottom:6px">수업 시간을 바꿨다면 언제부터 적용할까요?</div>
           <div class="seg" role="group" aria-label="시간표 적용 시점" id="shWhen"><button type="button" data-v="all" aria-pressed="true">처음부터 (입력 실수 바로잡기)</button><button type="button" data-v="week" aria-pressed="false">이번 주부터 (실제 시간 변경)</button></div></div></div>
       <details class="past" id="past"><summary id="pastSum">기존 수강생 등록: 최근 결제와 이번 회차 수업 날짜 입력</summary>
@@ -583,7 +584,9 @@ header h1{padding-right:56px}
           <label>결제 방법<select id="xPm"><option value="">선택</option><option>현금</option><option>김포페이</option><option>카드</option><option>결제선생</option></select></label>
           <label>금액 (원)<input id="xPa" inputmode="numeric" autocomplete="off" placeholder="예: 150,000"></label>
         </div>
-        <h3>이번 회차에 이미 들은 수업 날짜</h3>
+        <h3>이번 회차에 이미 들은 수업</h3>
+        <p class="note" style="margin:0 0 8px">들은 횟수만큼 동그라미를 누르세요. 날짜는 정규 수업 시간으로 거꾸로 세어 자동으로 넣어요. 실제와 다른 날짜만 고치면 돼요.</p>
+        <div class="xdots" id="xDots"></div>
         <div id="xAtt"></div>
         <button type="button" class="sm" id="xAdd">+ 수업 날짜 추가</button>
         <div class="xprev" id="xPrev"></div>
@@ -1552,21 +1555,43 @@ function xRow(v=''){
   const d=document.createElement('div');d.className='xrow';
   d.innerHTML=`<b></b><input type="date" class="xd" aria-label="수업 날짜" max="${today()}"><button type="button" class="sm" data-rm>삭제</button>`;
   d.querySelector('.xd').value=v;d.querySelector('[data-rm]').onclick=()=>{d.remove();xUpd()};
-  d.querySelector('.xd').onchange=xUpd;$('#xAtt').append(d);xUpd();
+  d.querySelector('.xd').onchange=e=>{d.dataset.man=1;xUpd()};$('#xAtt').append(d);xUpd();
 }
-function xDates(){return [...new Set([...document.querySelectorAll('#xAtt .xd')].map(i=>i.value).filter(Boolean))].sort()}
+/* 동그라미: 들은 횟수만큼 → 정규 수업 시간으로 오늘부터 거꾸로 센 날짜를 채움 (2시간 연속이면 같은 날짜 2회) */
+function xAuto(k){const sch=[...document.querySelectorAll('#slots .srow')].map(r=>({w:+r.querySelector('.sw').value,t:r.querySelector('.stt').value})),pd=$('#xPd').value,out=[];
+  if(!sch.length)return null;const now=new Date(),nt=pad(now.getHours())+':'+pad(now.getMinutes()),td=today();
+  for(let i=0;i<400&&out.length<k;i++){const d=addDaysY(td,-i);if(pd&&d<pd)break;const w=parse(d).getDay();
+    sch.filter(x=>x.w===w&&!(d===td&&x.t>nt)).map(x=>x.t).sort().reverse().forEach(()=>{if(out.length<k)out.push(d)})}
+  return out.sort()}
+function xSet(k){const rows=[...document.querySelectorAll('#xAtt .xrow')];
+  if(k<rows.length){ /* 줄일 때: 빈 칸 → 자동으로 넣은 오래된 날짜 → 직접 고친 날짜 순으로 뺌 */
+    const v=r=>r.querySelector('.xd').value,ord=[...rows.filter(r=>!v(r)),...rows.filter(r=>v(r)&&!r.dataset.man),...rows.filter(r=>v(r)&&r.dataset.man)];
+    ord.slice(0,rows.length-k).forEach(r=>r.remove());xUpd();return}
+  const auto=xAuto(k);if(auto===null){for(let i=rows.length;i<k;i++)xRow('');$('#xPrev').className='xprev warn';$('#xPrev').textContent='정규 수업 시간을 먼저 넣으면 날짜가 자동으로 채워져요. 지금은 날짜를 직접 골라 주세요.';return}
+  const man=rows.filter(r=>r.dataset.man).map(r=>r.querySelector('.xd').value).filter(Boolean);
+  const pool=auto.filter(d=>{const i=man.indexOf(d);if(i>-1){man.splice(i,1);return false}return true});
+  rows.forEach(r=>{if(!r.dataset.man)r.remove()});
+  const need=k-document.querySelectorAll('#xAtt .xrow').length;pool.slice(-need).forEach(d=>xRow(d));
+  for(let i=document.querySelectorAll('#xAtt .xrow').length;i<k;i++)xRow('');
+  const all=[...document.querySelectorAll('#xAtt .xrow')].sort((a,b)=>(a.querySelector('.xd').value||'9').localeCompare(b.querySelector('.xd').value||'9'));all.forEach(r=>$('#xAtt').append(r));xUpd();
+  if(auto.length<k){const el=$('#xPrev');el.className='xprev warn';el.textContent=`최근 결제일 이후 정규 수업이 ${auto.length}회뿐이에요. 남은 날짜는 직접 골라 주세요.`}}
+$('#xDots').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b||b.classList.contains('base'))return;
+  const edit=byId($('#add').dataset.edit||''),base=edit?edit.cur.filter(d=>!xDates().includes(d)).length:0,k=+b.dataset.k-base,cur=document.querySelectorAll('#xAtt .xrow').length;
+  xSet(k===cur?k-1:k)};
+function xDates(){return [...document.querySelectorAll('#xAtt .xd')].map(i=>i.value).filter(Boolean).sort()}
 function xUpd(){
   const edit=byId($('#add').dataset.edit||'');
   document.querySelectorAll('#xAtt .xrow b').forEach((b,i)=>b.textContent=((edit?edit.cur.length:0)+i+1)+'회차');
   const ds=xDates(),plan=+$('#nPlan').value,pd=$('#xPd').value;
-  const base=edit?edit.cur.filter(d=>!ds.includes(d)).length:0,n=base+ds.length;
+  const base=edit?edit.cur.filter(d=>!ds.includes(d)).length:0,n=base+ds.length,nr=document.querySelectorAll('#xAtt .xrow').length;
+  $('#xDots').innerHTML=Array.from({length:Math.max(plan,base+nr)},(_,i)=>`<button type="button" data-k="${i+1}" class="${i<base?'base':i<base+nr?'on':''}" aria-label="${i+1}회차" aria-pressed="${i<base+nr}">${i+1}</button>`).join('');
   const msgs=[];
   if(ds.some(d=>d>today()))msgs.push('오늘 이후 날짜가 있어요. 확인해 주세요.');
   if(pd&&ds.length&&ds[0]<pd)msgs.push('결제일보다 앞선 수업 날짜가 있어요. 그 날짜도 이번 회차로 세어져요.');
   const el=$('#xPrev');el.className='xprev'+(msgs.length?' warn':'');
   el.textContent=msgs.length?msgs.join(' '):(ds.length||pd)?`저장하면 ${n}/${plan}회로 시작해요 → ${n>=plan?'바로 결제 회차예요.':'다음 수업이 '+(n+1)+'회차예요.'}`:'';
 }
-$('#past').addEventListener('toggle',()=>{if($('#past').open&&!$('#xAtt').children.length&&!$('#add').dataset.edit){xRow();xRow()}});
+$('#past').addEventListener('toggle',()=>{if($('#past').open)xUpd()});
 $('#xAdd').onclick=()=>{xRow('');const ins=document.querySelectorAll('#xAtt .xd');ins[ins.length-1].focus()};
 $('#xPd').onchange=()=>{if(!$('#xPa').value){const f=num($('#nFee').value);if(f)$('#xPa').value=f.toLocaleString('ko-KR')}xUpd()};
 $('#xPa').oninput=()=>{const n=num($('#xPa').value);$('#xPa').value=n?n.toLocaleString('ko-KR'):''};
@@ -1615,7 +1640,10 @@ $('#add').addEventListener('submit',e=>{
       s.name=name;s.plan=plan;s.note=note;if(tel)s.tel=tel;else delete s.tel;s.fee=fee;s.sched=sched;if(s.eg&&!eg&&Array.isArray(s.sh)){const md=weekRange(today())[0];s.sh.forEach(h=>{if(h.d<md)h.sched=h.sched.map(x=>({...x,eg:true}))})}s.eg=eg;if(adult)s.adult=true;else delete s.adult;if(jn)s.joined=jn;else delete s.joined}
     else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:[today(),...xd].sort()[0]};if(tel)s.tel=tel;if(adult)s.adult=true;if(jn)s.joined=jn;S.students.push(s);if(LREG){const L=leadById(LREG);if(L){L.st='won';L.sid=s.id;L.won=today();delete L.next}}}
     if(pd&&!s.log.some(l=>l.t==='p'&&l.d===pd)){const p={t:'p',d:pd,cyc:[]};if(pa)p.a=pa;if(pm)p.m=pm;s.log.push(p)}
-    xd.forEach(d=>{const ts=slotsOf(s,d);(ts.length?ts:[null]).forEach(t=>{if(t?attAt(s,d,t):attended(s,d))return;const l={t:'a',d};if(t)l.h=t;s.log.push(l);s.cur.push(d)})});
+    /* 줄 하나 = 수업 1회. 같은 날짜가 2줄이면 그날 수업 2회 (앞 시간부터) */
+    const xc={};xd.forEach(d=>xc[d]=(xc[d]||0)+1);
+    Object.keys(xc).forEach(d=>{let c=xc[d];for(const t of slotsOf(s,d)){if(c<=0)break;if(!attAt(s,d,t)){s.log.push({t:'a',d,h:t});s.cur.push(d)}c--}
+      for(;c>0;c--){s.log.push({t:'a',d});s.cur.push(d)}});
     s.cur.sort();
   }))return;
   const wasLead=!id&&LREG;LREG=null;
