@@ -708,7 +708,7 @@ const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
 const WD='일월화수목금토', ORDER=[1,2,3,4,5,6,0];
 const fmt=s=>{const d=parse(s);return (d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+')'};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const TIMES=[];for(let h=9;h<=20;h++)for(let m=0;m<60;m+=10){if(h===20&&m>0)break;TIMES.push(pad(h)+':'+pad(m))}
+const TIMES=[];for(let h=9;h<=21;h++)for(let m=0;m<60;m+=10){if(h===21&&m>0)break;TIMES.push(pad(h)+':'+pad(m))}
 const tlabel=t=>{const [h,m]=t.split(':').map(Number);return (h<12?'오전 ':'오후 ')+(h>12?h-12:h)+':'+pad(m)};
 const topts=sel=>TIMES.map(t=>`<option value="${t}"${t===sel?' selected':''}>${tlabel(t)}</option>`).join('');
 
@@ -949,7 +949,9 @@ function weekCell(d,w,hr){const c=[];S.students.forEach(s=>{if(shown(s,d))schedA
   leadEnts(d).forEach(e=>{if(+e.t.slice(0,2)===hr)c.push(e)});
   return c.sort(entSort).map(e=>({...e,ab:e.ab&&!e.tmp?absX(e.s,d,e.t):null}))}
 /* 주간 시간표 줄: 10시~8시. 토요일은 한 칸씩 아래로(9시 수업이 10시 줄에), 다른 요일의 9시 수업은 10시 줄에 함께 */
-const WK_FROM=10,WK_TO=19,HOLD_HR=17; /* 보류 명단: 일요일 6시·7시 칸(합쳐서) */
+const WK_FROM=10,HOLD_HR=17;let WK_TO=19;
+/* 그 주에 오후 9시 수업이 있으면 맨 아래 ‘9시’ 줄을 더함 */
+function wkToSet(ds){WK_TO=ds.some((d,i)=>{const w=parse(d).getDay();return S.students.some(s=>shown(s,d)&&schedAt(s,d).some(x=>x.w===w&&x.t>='21:00'))||S.extra.some(x=>x.d===d&&x.t>='21:00')})?20:19} /* 보류 명단: 일요일 6시·7시 칸(합쳐서) */
 function holdBox(hl,pr){const it=hl.map(s=>{const sd=s.hold?s.hold.d:(s.holds||[]).slice(-1)[0].d;
     return pr?`<span class="pc ph"><span>${esc(s.name)}</span>${egAny(s)?'<i>E</i>':''}<small>${fmt(sd).split('(')[0]}~</small></span>`
       :`<span class="chip hd" data-sid="${s.id}" role="button" tabindex="0" title="${esc(s.name)} · 보류 ${fmt(sd)}부터${s.hold&&s.hold.m?' · '+esc(s.hold.m):''} · 눌러서 정보·시간표 수정">${esc(s.name)}${egAny(s)?'<i aria-label="일렉기타">E</i>':''}<small>${fmt(sd).split('(')[0]}~${s.hold&&s.hold.m?' '+esc(s.hold.m):''}</small></span>`}).join('');
@@ -970,7 +972,7 @@ function weekSlot(d,w,hr){const off=w===6?-1:w===0?0:(hr<12?0:1),lo=hr===WK_FROM
 const wkLab=hr=>(hr<=12?hr:hr-11)+'시';
 const wkLabel=ds=>`${ds[0].replace(/-/g,'.')}(월) ~ ${ds[6].slice(5).replace('-','.')}(일)`;
 function renderWeek(day){
-  const dates=weekDates(day);$('#wRange').textContent=wkLabel(dates);
+  const dates=weekDates(day);wkToSet(dates);$('#wRange').textContent=wkLabel(dates);
   let h='<table class="wk"><thead><tr><th style="width:46px">시간</th>'+ORDER.map((w,i)=>`<th class="${dates[i]===today()?'today':''}"><button data-go="${dates[i]}">${WD[w]} <span style="font-weight:400">${fmt(dates[i]).split('(')[0]}</span></button></th>`).join('')+'</tr></thead><tbody>';
   const hl=wkHold(dates[0],dates[6]);
   for(let hr=WK_FROM;hr<=WK_TO;hr++){
@@ -1163,7 +1165,7 @@ const WCSS=`.pwf{font-size:11px;font-family:"Malgun Gothic","Apple SD Gothic Neo
 function weekOrig(mon,nd=7){let a=0,e=0;for(let i=0;i<nd;i++){const dt=parse(mon);dt.setDate(dt.getDate()+i);const d=ymd(dt),w=dt.getDay();
   S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w===w)egAt(s,d,x.t)?e++:a++})})}return {a,e}}
 function weekPrintBody(day){
-  const ds=weekDates(day),hl=wkHold(ds[0],ds[6]);let rows='';
+  const ds=weekDates(day),hl=wkHold(ds[0],ds[6]);wkToSet(ds);let rows='';
   for(let hr=WK_FROM;hr<=WK_TO;hr++){
     rows+=`<tr><td class="h">${wkLab(hr)}</td>`+ORDER.map((w,i)=>{const hb=w===0&&(hr===HOLD_HR||hr===HOLD_HR+1);if(w===0&&hr===HOLD_HR+1)return '';
       return (hb?'<td rowspan="2">':'<td>')+(hb?wkSlot(ds[i],w,hr).concat(wkSlot(ds[i],w,hr+1)):wkSlot(ds[i],w,hr)).map(e=>
