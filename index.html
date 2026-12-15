@@ -1331,7 +1331,7 @@ function absUpd(){if(!AB)return;
   $('#aAb').hidden=AB.mode==='mv';$('#aMv').hidden=AB.mode!=='mv';$('#aToL').hidden=AB.mode==='mk';
   if(AB.mode==='mk'){$('#aInfo').textContent='이번 수업은 결석으로 표시되고, 보강 날짜가 정해질 때까지 ‘보강 일정 미정’ 알림에 남아요. 날짜가 정해지면 알림에서 [날짜 정하기]를 눌러 주세요.';$('#aOk').textContent='보강 미정 등록';return}
   if(AB.mode==='ab'){const ds=absDays(AB.s,AB.day,$('#aTo').value);
-    $('#aInfo').textContent=ds.length>1?`${fmt(ds[0])} ~ ${fmt(ds[ds.length-1])} 사이 수업 ${ds.length}회가 결석으로 표시돼요.`:'시간표에는 그대로 보이고 ‘결석’으로 표시돼요. 출석률 계산에서는 빠져요.';
+    $('#aInfo').textContent=ds.length>1?`${fmt(ds[0])} ~ ${fmt(ds[ds.length-1])} 사이 수업 ${ds.length}회가 결석으로 표시돼요.`:'시간표에는 그대로 보이고 ‘결석’으로 표시돼요. 출석률에도 결석으로 반영돼요.';
     $('#aOk').textContent='결석 등록'}
   else if(AB.mk){$('#aInfo').textContent=`보강 수업은 정한 날짜 시간표에 ☆ 표시로 보이고, 보강 일정 미정 알림에서 빠져요.`;$('#aOk').textContent='보강 등록'}
   else{$('#aInfo').textContent=`원래 수업은 ‘일정 변경’으로, 바뀐 수업은 ☆ 표시로 보여요. 이번 한 번만 적용돼요.`;$('#aOk').textContent='일정 변경'}
