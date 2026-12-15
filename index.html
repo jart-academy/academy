@@ -491,7 +491,7 @@ header h1{padding-right:56px}
 
   <section id="vLead" hidden>
     <div class="regbar"><button class="pri" id="lNew">+ 새 상담 등록</button>
-      <div class="seg" role="group" aria-label="상태" id="lFilt"><button data-f="act" aria-pressed="true">진행 중</button><button data-f="new" aria-pressed="false">상담 중</button><button data-f="trial" aria-pressed="false">체험 예정</button><button data-f="tried" aria-pressed="false">체험 완료</button><button data-f="hold" aria-pressed="false">보류</button><button data-f="won" aria-pressed="false">등록</button><button data-f="lost" aria-pressed="false">미등록</button><button data-f="all" aria-pressed="false">전체</button></div></div>
+      <div class="seg" role="group" aria-label="상태" id="lFilt"><button data-f="act" aria-pressed="true">상담 중</button><button data-f="won" aria-pressed="false">등록</button><button data-f="lost" aria-pressed="false">미등록</button><button data-f="all" aria-pressed="false">전체</button></div></div>
     <div id="lTodo"></div>
     <div id="lList"></div>
     <div class="regbar" style="margin-top:26px"><h2 class="s" style="margin:0;flex:1" id="lStT">상담 통계</h2><div class="inav"><button class="dbtn" id="lmPrev" aria-label="이전 달">◀</button><button class="dbtn" id="lmNow">이번 달</button><button class="dbtn" id="lmNext" aria-label="다음 달">▶</button></div></div>
@@ -1643,7 +1643,7 @@ $('#add').addEventListener('submit',e=>{
         else{const md=weekRange(today())[0];
           s.sh=(Array.isArray(s.sh)&&s.sh.length?s.sh:[{d:'0000-01-01',sched:s.sched}]).filter(h=>h.d<md);if(!s.sh.length)s.sh=[{d:'0000-01-01',sched:s.sched}];s.sh.push({d:md,sched})}}
       s.name=name;s.plan=plan;s.note=note;if(tel)s.tel=tel;else delete s.tel;s.fee=fee;s.sched=sched;if(s.eg&&!eg&&Array.isArray(s.sh)){const md=weekRange(today())[0];s.sh.forEach(h=>{if(h.d<md)h.sched=h.sched.map(x=>({...x,eg:true}))})}s.eg=eg;if(adult)s.adult=true;else delete s.adult;if(jn)s.joined=jn;else delete s.joined}
-    else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:[today(),...xd].sort()[0]};if(tel)s.tel=tel;if(adult)s.adult=true;if(jn)s.joined=jn;S.students.push(s);if(LREG){const L=leadById(LREG);if(L){L.st='won';L.sid=s.id;L.won=today();delete L.next}}}
+    else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:[today(),...xd].sort()[0]};if(tel)s.tel=tel;if(adult)s.adult=true;if(jn)s.joined=jn;S.students.push(s);if(LREG){const L=leadById(LREG);if(L){L.st='won';if(L.name!==s.name){L.inq=L.name;L.name=s.name}L.sid=s.id;L.won=today();delete L.next}}}
     if(pd&&!s.log.some(l=>l.t==='p'&&l.d===pd)){const p={t:'p',d:pd,cyc:[]};if(pa)p.a=pa;if(pm)p.m=pm;s.log.push(p)}
     /* 줄 하나 = 수업 1회. 같은 날짜가 2줄이면 그날 수업 2회 (앞 시간부터) */
     const xc={};xd.forEach(d=>xc[d]=(xc[d]||0)+1);
@@ -1840,7 +1840,10 @@ const LSRC=['네이버','블로그','카페','지인 소개','당근','기타'];
 var LREG=null;let lFilter='act',lMonth=null,LD=null;
 function leads(){return (S.cfg||[]).filter(c=>c.k==='lead')}
 function leadById(id){return leads().find(l=>l.id===id)}
-function lActive(l){return l.st!=='won'&&l.st!=='lost'}
+/* 문의(또는 다시 진행)한 지 2개월 지나면 미등록으로 자동 분류 */
+function lOld(l){if(l.st==='won'||l.st==='lost')return false;const [y,m,d]=today().split('-').map(Number),c=new Date(y,m-3,d),cs=`${c.getFullYear()}-${String(c.getMonth()+1).padStart(2,'0')}-${String(c.getDate()).padStart(2,'0')}`;return (l.re||l.at||'9')<=cs}
+function lst(l){return lOld(l)?'lost':l.st}
+function lActive(l){const s=lst(l);return s!=='won'&&s!=='lost'}
 function leadEnts(day){return leads().filter(l=>l.td===day&&l.tt&&(l.st==='trial'||l.st==='tried')).map(l=>({s:{id:l.id,name:l.name+' (체험)',cur:[],plan:1,log:[],abs:[],sched:[]},t:l.tt,tmp:1,lead:l,eg:l.subj==='일렉'}))}
 function leadTodo(){const td=today(),T=[],C=[];
   leads().forEach(l=>{if(!lActive(l))return;
@@ -1855,16 +1858,16 @@ function leadRow(l){return `<div class="row tmp lead${l.subj==='일렉'?' eg':''
   <div class="nm"><button type="button" class="nmb" data-ld="edit|${l.id}" title="눌러서 상담 카드 수정">${esc(l.name)}</button> <span class="tag st">☆ 체험</span> <span class="tag">${esc(l.subj)}</span>${l.st==='tried'?' <span class="tag o">체험 완료</span>':''}</div>
   <div class="note">${esc(whoTxt(l))} · 경험 ${esc(l.exp||'-')}${l.tel?' · '+esc(l.tel):''}${l.memo?' · '+esc(l.memo):''}</div></div>
   <div class="acts">${l.st==='trial'?`<button class="chk" data-ld="tried|${l.id}">체험 완료</button>`:''}<button class="sm" data-ld="edit|${l.id}">상담 카드</button></div></div>`}
-function leadCard(l){const td=today(),b=(k,t,c='dbtn')=>`<button class="${c}" data-ld="${k}|${l.id}">${t}</button>`;let a='';
-  if(l.st==='new')a=b('trial','체험 잡기','dbtn pri')+b('reg','등록하기')+b('hold','보류')+b('lost','미등록');
-  else if(l.st==='trial')a=b('tried','체험 완료','dbtn pri')+b('reg','등록하기')+b('edit','일정 변경')+b('m','체험 안내 문자')+b('c','복사');
-  else if(l.st==='tried')a=b('reg','등록하기','dbtn pri')+b('hold','보류')+b('lost','미등록');
-  else if(l.st==='hold')a=b('reg','등록하기','dbtn pri')+b('trial','체험 잡기')+b('lost','미등록');
-  else if(l.st==='won')a=l.sid&&byId(l.sid)?b('stu','학생 정보'):'';
+function leadCard(l){const st=lst(l),auto=st!==l.st,nm=l.st==='won'&&l.sid&&byId(l.sid)?byId(l.sid).name:l.name,td=today(),b=(k,t,c='dbtn')=>`<button class="${c}" data-ld="${k}|${l.id}">${t}</button>`;let a='';
+  if(st==='new')a=b('trial','체험 잡기','dbtn pri')+b('reg','등록하기');
+  else if(st==='trial')a=b('tried','체험 완료','dbtn pri')+b('reg','등록하기')+b('edit','일정 변경')+b('m','체험 안내 문자')+b('c','복사');
+  else if(st==='tried')a=b('reg','등록하기','dbtn pri');
+  else if(st==='hold')a=b('reg','등록하기','dbtn pri')+b('trial','체험 잡기');
+  else if(st==='won')a=l.sid&&byId(l.sid)?b('stu','학생 정보'):'';
   else a=b('new','다시 진행');
-  return `<div class="lcard st-${l.st}"><div class="lh"><b>${esc(l.name)}</b><span class="tag ${LSTC[l.st]}">${LST[l.st]}</span><span class="tag">${esc(whoTxt(l))}</span><span class="tag">${esc(l.subj)}</span><span class="tag">경험 ${esc(l.exp||'-')}</span>${l.st!=='won'&&l.st!=='lost'?`<span class="lmsg"><span class="note">문의 답장</span>${b('im','문자')}${b('ic','복사')}</span>`:''}</div>
+  return `<div class="lcard st-${st}"><div class="lh"><b>${esc(nm)}</b><span class="tag ${LSTC[st]}">${LST[st]}</span>${auto?'<span class="tag">2개월 지나 자동 분류</span>':''}<span class="tag">${esc(whoTxt(l))}</span><span class="tag">${esc(l.subj)}</span><span class="tag">경험 ${esc(l.exp||'-')}</span>${lActive(l)?`<span class="lmsg"><span class="note">문의 답장</span>${b('im','문자')}${b('ic','복사')}</span>`:''}</div>
   <div class="ln">문의 ${fmt(l.at)}${l.way?` (${esc(l.way)})`:''} · <b>${esc(l.src==='기타'&&l.srcEtc?l.srcEtc:l.src||'-')}</b>${l.tel?' · '+esc(l.tel):' · 연락처 없음'}${l.want?`<br>희망: ${esc(l.want)}`:''}
-  ${l.td?`<br>체험: <b>${fmt(l.td)} ${l.tt?t12(l.tt):''}</b>`:''}${l.st==='won'&&l.won?`<br>등록: <b>${fmt(l.won)}</b>`:''}${l.next&&lActive(l)?`<br>다음 연락: <b${l.next<=td?' style="color:var(--red)"':''}>${fmt(l.next)}${l.next<=td?' · 연락할 날':''}</b>`:''}${l.memo?`<br>메모: ${esc(l.memo)}`:''}</div>
+  ${l.td?`<br>체험: <b>${fmt(l.td)} ${l.tt?t12(l.tt):''}</b>`:''}${st==='won'&&l.inq&&l.inq!==nm?`<br>상담 때 이름: ${esc(l.inq)}`:''}${st==='won'&&l.won?`<br>등록: <b>${fmt(l.won)}</b>`:''}${l.next&&lActive(l)?`<br>다음 연락: <b${l.next<=td?' style="color:var(--red)"':''}>${fmt(l.next)}${l.next<=td?' · 연락할 날':''}</b>`:''}${l.memo?`<br>메모: ${esc(l.memo)}`:''}</div>
   <div class="acts">${a}${b('edit','수정')}</div></div>`}
 function renderLead(){const td=today(),L=leads();
   document.querySelectorAll('#lFilt button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===lFilter));
@@ -1872,8 +1875,8 @@ function renderLead(){const td=today(),L=leads();
   $('#lTodo').innerHTML=(T.length?`<div class="alert soft"><h2>오늘 체험 ${T.length}명</h2><ul class="chkl2">${T.map(({l,why})=>`<li><span><b>${esc(l.name)}</b> — ${why} · ${esc(l.subj)}</span><span class="acts"><button class="dbtn" data-ld="tried|${l.id}">체험 완료</button></span></li>`).join('')}</ul></div>`:'')
     +(C.length?`<div class="alert soft"><h2>연락할 사람 ${C.length}명</h2><ul class="chkl2">${C.map(({l,why})=>`<li><span><b>${esc(l.name)}</b> — ${why}${l.tel?' · '+esc(l.tel):''}</span><span class="acts"><button class="dbtn" data-ld="edit|${l.id}">상담 카드</button></span></li>`).join('')}</ul></div>`:'');
   const ord={trial:0,tried:1,new:2,hold:3,won:4,lost:5};
-  const list=L.filter(l=>lFilter==='all'||(lFilter==='act'?lActive(l):l.st===lFilter))
-    .sort((a,b)=>ord[a.st]-ord[b.st]||(a.st==='trial'?(a.td+a.tt).localeCompare(b.td+b.tt):b.at.localeCompare(a.at)));
+  const list=L.filter(l=>lFilter==='all'||(lFilter==='act'?lActive(l):lst(l)===lFilter))
+    .sort((a,b)=>ord[lst(a)]-ord[lst(b)]||(lst(a)==='trial'?(a.td+a.tt).localeCompare(b.td+b.tt):b.at.localeCompare(a.at)));
   $('#lList').innerHTML=list.length?list.map(leadCard).join(''):`<div class="empty">${L.length?'이 상태의 상담이 없어요.':'아직 상담 기록이 없어요. ‘+ 새 상담 등록’으로 문의 온 사람을 적어 두세요.'}</div>`;
   /* 통계: 문의일 기준 한 달 */
   const m=lMonth||td.slice(0,7),[y,mm]=m.split('-').map(Number);$('#lStT').textContent=`상담 통계 · ${y}년 ${mm}월`;
@@ -1922,7 +1925,7 @@ function leadMsg(l){const c=msgCfg(),dt=l.td?parse(l.td):null,h=l.tt?+l.tt.slice
   const when=dt?`${dt.getMonth()+1}월 ${dt.getDate()}일 (${WD[dt.getDay()]}) ${h<12?'오전':'오후'} ${h>12?h-12:h}시${mi!=='00'?' '+(+mi)+'분':''}`:'';
   return [`안녕하세요 😊`,c.ac?`🎵 ${c.ac}입니다`:'','',`${l.adult?l.name+'님':l.name+' 학생'} 체험 수업 일정 안내드려요.`,'',when?`📅 ${when}`:'','',`기타는 학원에 준비되어 있으니 편하게 오시면 됩니다.`,`궁금한 점은 언제든 연락 주세요!`].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n').trim()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ld]');if(!b)return;const [k,id]=b.dataset.ld.split('|'),l=leadById(id);if(!l)return;
-  const set=(st,msg)=>{if(change(()=>{l.st=st;if(st==='tried'&&!l.td)l.td=today()}))$('#st').textContent=`${l.name} ${msg} · `+$('#st').textContent};
+  const set=(st,msg)=>{if(change(()=>{l.st=st;if(st==='new'&&lOld(l))l.re=today();if(st==='tried'&&!l.td)l.td=today()}))$('#st').textContent=`${l.name} ${msg} · `+$('#st').textContent};
   if(k==='edit')openLead(l);
   else if(k==='trial')openLead(l,'trial');
   else if(k==='tried')set('tried','체험 완료로 표시했어요');
