@@ -396,7 +396,7 @@ header h1{padding-right:56px}
 .lcard .lh .lmsg{margin-left:auto;display:inline-flex;align-items:center;gap:4px}.lcard .lh .lmsg .note{font-size:12px;margin-right:2px}
 .chip.st{background:var(--vioBg);outline:1px dashed var(--vio);outline-offset:-1px}.chip.st em{color:var(--vio)}
 .wk .hold{border:1.5px dashed var(--mute);border-radius:10px;padding:6px 5px 2px;background:light-dark(#f4f4f6,#25252b)}
-.wk .hold .hh{font-size:12px;font-weight:700;color:var(--mute);margin:0 2px 4px}.wk .chip.hd{color:var(--mute)}.wk .chip.hd small{display:block;font-size:11px;opacity:.85}
+.wk .hold .hh{font-size:12px;font-weight:700;color:var(--mute);margin:0 2px 4px}.wk .chip.hd{color:var(--mute)}.wk .chip.hd small{display:block;font-size:11px;opacity:.85}.wk .chip small.rsv{display:block;font-size:11px;font-weight:700;color:light-dark(#7a3fd0,#c9a6ff)}#shWhen{display:grid;grid-template-columns:1fr;width:100%;overflow:visible}#shWhen button{width:100%;white-space:normal}.shfut{margin-top:10px;padding:9px 12px;border-radius:10px;background:light-dark(#f3ecff,#2a2140);color:light-dark(#5b2bb0,#d6c2ff);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.shfut b{font-weight:700}
 .tag.hd{background:light-dark(#e9e9ee,#33333a);color:var(--mute)}.row.held{opacity:.75}
 .chip.eg{box-shadow:inset 3px 0 0 #f0a020}
 .chip i{font-style:normal;font-size:11px;font-weight:700;color:light-dark(#a65c00,#ffc266);margin-left:3px}
@@ -595,7 +595,9 @@ header h1{padding-right:56px}
       <label class="chkl w"><input type="checkbox" id="nEg"> <span><b style="font-weight:600">일렉기타 수강생</b> <span class="note" style="display:inline">(시간표에 E 표시)</span></span></label>
       <div class="sched"><h3>정규 수업 시간 (월~일, 오전 9시~오후 9시)</h3><div id="slots"></div><button type="button" class="sm" id="addSlot">+ 수업 시간 추가</button>
         <div id="shWhenBox" hidden style="margin-top:12px"><div class="note" style="margin-bottom:6px">수업 시간을 바꿨다면 언제부터 적용할까요?</div>
-          <div class="seg" role="group" aria-label="시간표 적용 시점" id="shWhen"><button type="button" data-v="all" aria-pressed="true">처음부터 (입력 실수 바로잡기)</button><button type="button" data-v="week" aria-pressed="false">이번 주부터 (실제 시간 변경)</button></div></div></div>
+          <div class="seg" role="group" aria-label="시간표 적용 시점" id="shWhen"><button type="button" data-v="all" aria-pressed="true">처음부터 (입력 실수 바로잡기)</button><button type="button" data-v="week" aria-pressed="false">이번 주부터 (실제 시간 변경)</button><button type="button" data-v="date" aria-pressed="false">날짜 지정 (미리 예약)</button></div>
+          <label id="shDL" hidden style="margin-top:8px">이 날짜부터 새 시간표<input type="date" id="shD"></label>
+          <div id="shFut" class="shfut" hidden></div></div></div>
       <details class="past" id="past"><summary id="pastSum">기존 수강생 등록: 최근 결제와 이번 회차 수업 날짜 입력</summary>
         <p class="note" style="margin:0 0 10px">프로그램을 쓰기 전에 이미 결제하고 수업을 들은 학생은 여기에 적어 주세요. 입력한 날짜만큼 회차가 채워진 채로 시작해요.</p>
         <div class="pgrid">
@@ -799,6 +801,9 @@ const active=(s,d)=>{const st=startOf(s);return (!st||st<=d)&&(!s.end||d<=s.end)
 const held=(s,d)=>!!(s.hold&&s.hold.d<=d)||(s.holds||[]).some(h=>h.d<=d&&d<h.e);
 const holdIn=(a,b)=>S.students.filter(s=>!ended(s)&&((s.hold&&s.hold.d<=b)||(s.holds||[]).some(h=>h.d<=b&&h.e>a))).sort((x,y)=>x.name.localeCompare(y.name,'ko'));
 const shown=(s,d)=>active(s,d)&&!held(s,d);
+/* 미리 예약한 시간표 변경: s.sh 에 오늘 이후 날짜 항목 */
+const shFut=s=>Array.isArray(s.sh)?s.sh.filter(h=>h.d>today()):[];
+const schedTx=sc=>sc.slice().sort((a,b)=>ORDER.indexOf(a.w)-ORDER.indexOf(b.w)||a.t.localeCompare(b.t)).map(x=>WD[x.w]+' '+t12(x.t)).join(' · ')||'수업 없음';
 function schedAt(s,d){if(!Array.isArray(s.sh)||!s.sh.length)return s.sched;let r=s.sh[0].sched;for(const h of s.sh)if(h.d<=d)r=h.sched;return r}
 const attended=(s,day)=>s.log.some(l=>l.t==='a'&&l.d===day);
 /* 출석은 수업(시간)별: {t:'a',d,h:'HH:MM'} 하나가 1회. 2시간 연속 수강 = 2회.
@@ -865,7 +870,7 @@ function rateCard(id,r){const p=pct(r);$('#'+id).textContent=p==null?'-':p+'%';$
   $('#'+id+'b').style.width=(p||0)+'%';$('#'+id).parentNode.classList.toggle('lo',p!=null&&p<80)}
 function rateTxt(r){const p=pct(r);return p==null?'-':`<span class="rt${p<80?' lo':''}">${r.got}/${r.n}회 ${p}%</span>`}
 
-function render(){
+function render(){S.students.forEach(s=>{if(Array.isArray(s.sh)&&s.sh.length){const c=schedAt(s,today());if(c!==s.sched)s.sched=c}});
   const day=$('#day').value,st=S.students;
   const ents=dayEntries(day),uniq=new Set(ents.filter(e=>!e.ab&&!e.lead).map(e=>e.s.id));
   $('#sPlan').textContent=ents.filter(e=>!e.ab&&!e.lead).length;
@@ -1021,7 +1026,7 @@ function renderWeek(day){
       const d=dates[i],hb=w===0&&(hr===HOLD_HR||hr===HOLD_HR+1);if(w===0&&hr===HOLD_HR+1)return '';
       const c=hb?wkSlot(d,w,hr).concat(wkSlot(d,w,hr+1)):wkSlot(d,w,hr);
       return (hb?'<td rowspan="2" class="hcell">':'<td>')+c.map(e=>{const ab=e.ab;
-        return `<span class="chip${ab?' ab':''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 눌러서 정보·시간표 수정${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em>${esc(e.s.name)}${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`}).join('')+(hb&&(hl.length||!wkEg)?holdBox(hl,false):'')+'</td>';
+        return `<span class="chip${ab?' ab':''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 눌러서 정보·시간표 수정${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em>${esc(e.s.name)}${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:(()=>{if(e.tmp)return '';const f=(e.s.sh||[]).find(h=>h.d>d&&h.d>today());return f&&dayDiff(d,f.d)<=28?`<small class="rsv">${fmt(f.d).split('(')[0]}~ 시간 변경</small>`:''})()}</span>`}).join('')+(hb&&(hl.length||!wkEg)?holdBox(hl,false):'')+'</td>';
     }).join('')+'</tr>';
   }
   $('#week').innerHTML=h+'</tbody></table>';
@@ -1615,15 +1620,19 @@ function slotRow(x={w:1,t:'16:00'}){
 $('#addSlot').onclick=()=>{const last=[...document.querySelectorAll('#slots .srow')].pop();
   slotRow(last?{w:+last.querySelector('.sw').value,t:last.querySelector('.stt').value}:undefined)};
 $('#nEg').addEventListener('change',()=>{document.querySelectorAll('#slots .seg1').forEach(c=>{c.checked=$('#nEg').checked})});
-function resetForm(){LREG=null;$('#shWhenBox').hidden=true;delete $('#add').dataset.edit;$('#add').reset();feeSet(null);$('#nJoinT').textContent='';$('#slots').innerHTML='';
+function resetForm(){LREG=null;$('#shWhenBox').hidden=true;$('#shDL').hidden=true;$('#shFut').hidden=true;delete $('#add').dataset.edit;$('#add').reset();feeSet(null);$('#nJoinT').textContent='';$('#slots').innerHTML='';
   $('#xAtt').innerHTML='';$('#xPrev').textContent='';$('#past').open=false;$('#pastSum').textContent='기존 수강생 등록: 최근 결제와 이번 회차 수업 날짜 입력';
   feeLbl();$('#fTitle').textContent='학생 추가';$('#fSave').textContent='추가';$('#fCancel').hidden=true}
 let shWhen='all';
-function shWhenSet(v){shWhen=v;$('#shWhen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
+function shWhenSet(v){shWhen=v;$('#shWhen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$('#shDL').hidden=v!=='date';
+  if(v==='date'&&!$('#shD').value){const t=parse(today()),n=new Date(t.getFullYear(),t.getMonth()+1,1);$('#shD').value=ymd(n)}$('#shD').min=addDays(today(),1)}
+function shFutUpd(s){const f=s?shFut(s):[],b=$('#shFut');b.hidden=!f.length;if(!f.length){b.innerHTML='';return}
+  b.innerHTML='<span style="flex-basis:100%;font-weight:700">예약된 시간표 변경</span>'+f.map(h=>`<span>📅 <b>${fmt(h.d)}부터</b> ${esc(schedTx(h.sched))}</span>`).join('')+`<button type="button" class="sm" id="shFutX">예약 취소</button>`;
+  $('#shFutX').onclick=()=>ask('예약 취소',`${s.name} 학생의 미리 예약한 시간표 변경을 취소할까요?`,()=>{change(()=>{s.sh=s.sh.filter(h=>h.d<=today());if(s.sh.length<=1)delete s.sh});shFutUpd(s)},'예약 취소')}
 $('#shWhen').onclick=e=>{const b=e.target.closest('[data-v]');if(b)shWhenSet(b.dataset.v)};
 function startEdit(s){
   resetForm();$('#shWhenBox').hidden=false;shWhenSet(startOf(s)&&startOf(s)<weekRange(today())[0]&&s.log.some(l=>l.t==='a'&&l.d<weekRange(today())[0])?'week':'all');$('#nName').value=s.name;$('#nPlan').value=s.plan;feeLbl();$('#nNote').value=s.note||'';$('#nTel').value=s.tel||'';feeSet(s.fee||null);$('#nEg').checked=!!s.eg;$('#nAdult').checked=!!s.adult;$('#nJoin').value=s.joined||'';joinUpd('ym');
-  s.sched.forEach(x=>slotRow(x));$('#add').dataset.edit=s.id;
+  s.sched.forEach(x=>slotRow(x));$('#add').dataset.edit=s.id;$('#shD').value='';shFutUpd(s);
   $('#pastSum').textContent=`이전 기록 추가 (지금 ${s.cur.length}/${s.plan}회 · 필요할 때만)`;
   $('#fTitle').textContent=s.name+' 정보·시간표 수정';$('#fSave').textContent='수정 저장';$('#fCancel').hidden=false;
   $('#formSec').scrollIntoView({behavior:'smooth'});$('#nName').focus({preventScroll:true});
@@ -1706,16 +1715,18 @@ $('#add').addEventListener('submit',e=>{
   if(jn&&jn>curYM()){ask('수강 시작 확인','수강 시작은 이번 달 이후로 넣을 수 없어요.',null);return}
   const seen=new Set(),sched=[...document.querySelectorAll('#slots .srow')].map(r=>{const o={w:+r.querySelector('.sw').value,t:r.querySelector('.stt').value};if(r.querySelector('.seg1').checked&&!$('#nEg').checked)o.eg=true;return o})
     .filter(x=>{const k=x.w+x.t;if(seen.has(k))return false;seen.add(k);return true});
+  const shDate=$('#shD').value;if($('#add').dataset.edit&&shWhen==='date'&&!(shDate>today())){ask('날짜 확인','미리 예약은 내일 이후 날짜로 골라 주세요.',null);return}
   const xd=xDates().filter(d=>d<=today()),pd=$('#xPd').value,pm=$('#xPm').value,pa=num($('#xPa').value);
   if(xDates().some(d=>d>today())){ask('날짜 확인','오늘 이후의 수업 날짜는 넣을 수 없어요. 날짜를 고쳐 주세요.',null);return}
   if(!change(()=>{
     let s=id&&byId(id);
     if(s){
       if(JSON.stringify(s.sched)!==JSON.stringify(sched)){
-        if(shWhen==='all'){delete s.sh}
-        else{const md=weekRange(today())[0];
-          s.sh=(Array.isArray(s.sh)&&s.sh.length?s.sh:[{d:'0000-01-01',sched:s.sched}]).filter(h=>h.d<md);if(!s.sh.length)s.sh=[{d:'0000-01-01',sched:s.sched}];s.sh.push({d:md,sched})}}
-      s.name=name;s.plan=plan;s.note=note;if(tel)s.tel=tel;else delete s.tel;s.fee=fee;s.sched=sched;if(s.eg&&!eg&&Array.isArray(s.sh)){const md=weekRange(today())[0];s.sh.forEach(h=>{if(h.d<md)h.sched=h.sched.map(x=>({...x,eg:true}))})}s.eg=eg;if(adult)s.adult=true;else delete s.adult;if(jn)s.joined=jn;else delete s.joined}
+        const fut=shFut(s);
+        if(shWhen==='all'){if(fut.length)s.sh=[{d:'0000-01-01',sched},...fut];else delete s.sh}
+        else{const md=shWhen==='date'?shDate:weekRange(today())[0];
+          s.sh=(Array.isArray(s.sh)&&s.sh.length?s.sh:[{d:'0000-01-01',sched:s.sched}]).filter(h=>h.d<md||(shWhen!=='date'&&h.d>today()));if(!s.sh.length)s.sh=[{d:'0000-01-01',sched:s.sched}];s.sh.push({d:md,sched});s.sh.sort((a,b)=>a.d.localeCompare(b.d))}}
+      s.name=name;s.plan=plan;s.note=note;if(tel)s.tel=tel;else delete s.tel;s.fee=fee;s.sched=Array.isArray(s.sh)&&s.sh.length?schedAt(s,today()):sched;if(s.eg&&!eg&&Array.isArray(s.sh)){const md=weekRange(today())[0];s.sh.forEach(h=>{if(h.d<md)h.sched=h.sched.map(x=>({...x,eg:true}))})}s.eg=eg;if(adult)s.adult=true;else delete s.adult;if(jn)s.joined=jn;else delete s.joined}
     else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:[today(),...xd].sort()[0]};if(tel)s.tel=tel;if(adult)s.adult=true;if(jn)s.joined=jn;S.students.push(s);if(LREG){const L=leadById(LREG);if(L){L.st='won';if(L.name!==s.name){L.inq=L.name;L.name=s.name}L.sid=s.id;L.won=today();delete L.next}}}
     if(pd&&!s.log.some(l=>l.t==='p'&&l.d===pd)){const p={t:'p',d:pd,cyc:[]};if(pa)p.a=pa;if(pm)p.m=pm;s.log.push(p)}
     /* 줄 하나 = 수업 1회. 같은 날짜가 2줄이면 그날 수업 2회 (앞 시간부터) */
