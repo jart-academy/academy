@@ -178,6 +178,10 @@ textarea{width:100%;min-height:120px;font-family:ui-monospace,monospace;font-siz
 .dlg label{margin-top:10px}.dlg input{width:100%}
 .err{color:var(--red);font-size:14px;min-height:1.4em;margin-top:6px}
 /* 매출 */
+.stl{display:grid;gap:12px}.stc{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px 22px}.stc>b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;margin:4px 0 2px}.stc small{color:var(--mute);font-size:14px}.stk{font-size:15px;color:var(--mute);font-weight:600}
+.stm{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#e5e8ef)}.stm div{display:flex;justify-content:space-between;font-size:15px}.stm .note{margin-left:6px}
+.stc.fin{background:var(--grad);color:#fff}.stc.fin .stk,.stc.fin small{color:rgb(255 255 255/.85)}
+.strate{display:flex;align-items:center;gap:8px;margin:18px 2px 0;font-size:14px;color:var(--mute)}.strate label{display:flex;align-items:center;gap:8px;margin:0}.strate input{width:4.5em;text-align:right}
 .revtop{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;margin-bottom:14px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:20px 22px}
 .big{font-size:clamp(34px,7vw,50px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em}
 .mnav{display:flex;gap:6px;align-items:center}.mnav b{font-size:18px;min-width:7.5em;text-align:center}
@@ -442,7 +446,7 @@ header h1{padding-right:56px}
       <button id="tdy">오늘</button>
     </div>
     <div class="seg" role="group" aria-label="보기 전환" id="views">
-      <button data-v="day" aria-pressed="true">하루 시간표</button><button data-v="week" aria-pressed="false">주간 시간표</button><button data-v="pay" aria-pressed="false">결제 임박<span class="cnt" id="payCnt" hidden></span></button><button data-v="all" aria-pressed="false">전체 학생</button><button data-v="lead" aria-pressed="false">상담<span class="cnt" id="leadCnt" hidden></span></button><button data-v="reg" aria-pressed="false">출석부</button><button data-v="rev" aria-pressed="false">매출</button><button data-v="stat" aria-pressed="false">통계</button><button data-v="inc" aria-pressed="false" id="incTab" hidden>수익</button>
+      <button data-v="day" aria-pressed="true">하루 시간표</button><button data-v="week" aria-pressed="false">주간 시간표</button><button data-v="pay" aria-pressed="false">결제 임박<span class="cnt" id="payCnt" hidden></span></button><button data-v="all" aria-pressed="false">전체 학생</button><button data-v="lead" aria-pressed="false">상담<span class="cnt" id="leadCnt" hidden></span></button><button data-v="reg" aria-pressed="false">출석부</button><button data-v="rev" aria-pressed="false">매출</button><button data-v="stat" aria-pressed="false">통계</button><button data-v="inc" aria-pressed="false" id="incTab" hidden>수익</button><button data-v="set" aria-pressed="false" id="setTab" hidden>정산</button>
     </div>
   </div>
 
@@ -543,6 +547,18 @@ header h1{padding-right:56px}
     <div class="scroll" id="kChg" style="background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:6px 14px;margin-bottom:22px"></div>
     <h2 class="s">학생별 출석률</h2>
     <div class="scroll" id="kStu" style="background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:6px 14px"></div>
+  </section>
+
+  <section id="vSet" hidden>
+    <div class="regbar" style="margin-bottom:6px"><h2 class="s" id="sTitle" style="margin:0;flex:1"></h2>
+      <div class="inav"><button class="dbtn" id="sPrev" aria-label="이전 달">◀</button><button class="dbtn" id="sNow">이번 달</button><button class="dbtn" id="sNext" aria-label="다음 달">▶</button></div></div>
+    <div class="stl">
+      <div class="stc"><div class="stk">총 매출</div><b id="sRev">0원</b><div class="stm" id="sBy"></div></div>
+      <div class="stc"><div class="stk">총 수익 <span class="note" id="sRateL">(총 매출의 60%)</span></div><b id="sInc">0원</b><small id="sIncN"></small></div>
+      <div class="stc fin"><div class="stk">정산</div><b id="sFin">0원</b><small id="sFinN"></small></div>
+    </div>
+    <div class="note" id="sMsg" style="margin:8px 2px 0"></div>
+    <div class="strate"><label>수익 비율<input id="sRate" inputmode="numeric" maxlength="3" autocomplete="off"></label><span>%</span><button class="dbtn" id="sSave">저장</button></div>
   </section>
 
   <section id="vInc" hidden>
@@ -863,7 +879,7 @@ function render(){
   $('#alert').innerHTML=(over.length?`<div class="alert over" role="status"><h2>결제 회차가 지난 학생 ${over.length}명</h2><p class="note">결제 회차가 끝났는데 결제 없이 수업을 더 들었어요.</p><ul>${over.sort((a,b)=>(b.cur.length-b.plan)-(a.cur.length-a.plan)).map(s=>`<li><b>${esc(s.name)}</b> — ${s.plan}회 완료 후 <b class="ov">${s.cur.length-s.plan}회 더 수업</b>${s.msg&&s.msg>=lastPay(s)?` <span class="tag b" title="결제 안내를 보낸 날">${fmt(s.msg)} 안내함${s.msg<today()?' · '+dayDiff(s.msg,today())+'일 전':''}</span>`:''} · 결제 회차 ${fmt(s.cur[s.plan-1])} · 마지막 수업 ${lastBtn(s)} ${payBtn(s)}<span class="sendb"><button class="dbtn snd" data-msg="m|${s.id}" title="${s.tel?esc(s.tel):'보호자 번호 없음 · 받는 사람을 직접 골라요'}">문자</button><button class="dbtn snd" data-msg="c|${s.id}">복사</button></span></li>`).join('')}</ul></div>`:'')
     +(just.length?`<div class="alert" role="status"><h2>결제 회차가 된 학생 ${just.length}명</h2><ul>${just.map(s=>`<li><b>${esc(s.name)}</b> — ${s.plan}회 수업 완료 · 마지막 수업 ${lastBtn(s)} ${payBtn(s)}</li>`).join('')}</ul></div>`:'');
   leadBadge();if(view==='lead')renderLead();
-  ['day','week','pay','all','lead','reg','rev','stat','inc'].forEach(v=>$('#v'+v[0].toUpperCase()+v.slice(1)).hidden=v!==view);
+  ['day','week','pay','all','lead','reg','rev','stat','inc','set'].forEach(v=>$('#v'+v[0].toUpperCase()+v.slice(1)).hidden=v!==view);
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   if(view==='day')renderDay(day,ents);
   if(view==='week')renderWeek(day);
@@ -871,7 +887,8 @@ function render(){
   if(view==='rev')renderRev();
   if(view==='reg')renderReg();
   if(view==='stat')renderStat();
-  $('#incTab').hidden=!incCfg();if(view==='inc'){if(incCfg())renderInc();else{view='day';render();return}}
+  const own=ownerOK()&&!!incCfg();$('#incTab').hidden=!own;$('#setTab').hidden=!own;if((view==='inc'||view==='set')&&!own){view='day';render();return}
+  if(view==='inc')renderInc();if(view==='set')renderSet();
 }
 
 /* ===== 확인 필요: 출석 체크 안 된 지난 수업 · 오래 안 온 학생 ===== */
@@ -1232,6 +1249,24 @@ function renderRev(){
 }
 const shiftM=n=>{const [y,m]=rMonth.split('-').map(Number);const d=new Date(y,m-1+n,1);rMonth=d.getFullYear()+'-'+pad(d.getMonth()+1);renderRev()};
 $('#mPrev').onclick=()=>shiftM(-1);$('#mNext').onclick=()=>shiftM(1);
+
+/* ===== 정산 (수익 탭이 보이는 계정에서만) : 총 매출 → 총 수익(비율) → 정산 = 총 수익 − 현금 매출 ===== */
+let sMonth=null;
+const setRate=()=>{const c=(S.cfg||[]).find(c=>c.id==='settle');return c&&+c.rate>0?+c.rate:60};
+function renderSet(){const m=sMonth||today().slice(0,7),[y,mm]=m.split('-').map(Number);$('#sTitle').textContent=`정산 · ${y}년 ${mm}월`;
+  const rows=[];S.students.forEach(s=>s.log.forEach(l=>{if(l.t==='p'&&l.d.startsWith(m))rows.push(l)}));
+  const ORD=['카드','결제선생','김포페이','현금'],by=ORD.map(k=>{const r=rows.filter(l=>l.m===k);return {k,v:r.reduce((a,l)=>a+(+l.a||0),0),c:r.length}});
+  const rev=by.reduce((a,b)=>a+b.v,0),rate=setRate(),inc=Math.round(rev*rate/100),cash=by[3].v,fin=inc-cash;
+  $('#sRev').textContent=won(rev);
+  $('#sBy').innerHTML=by.map(b=>`<div><span>${b.k}<span class="note">${b.c}건</span></span><b>${won(b.v)}</b></div>`).join('');
+  $('#sRateL').textContent=`(총 매출의 ${rate}%)`;$('#sInc').textContent=won(inc);$('#sIncN').textContent=`${won(rev)} × ${rate}%`;
+  $('#sFin').textContent=(fin<0?'−':'')+won(Math.abs(fin));$('#sFinN').textContent=`총 수익 ${won(inc)} − 현금 매출 ${won(cash)}`;
+  const odd=rows.filter(l=>!ORD.includes(l.m)||l.a==null).length;$('#sMsg').textContent=odd?`결제 방법이나 금액이 기록되지 않은 결제 ${odd}건은 빠져 있어요.`:'';
+  if(document.activeElement!==$('#sRate'))$('#sRate').value=rate}
+const shiftS=n=>{const [y,m]=(sMonth||today().slice(0,7)).split('-').map(Number);const d=new Date(y,m-1+n,1);sMonth=d.getFullYear()+'-'+pad(d.getMonth()+1);renderSet()};
+$('#sPrev').onclick=()=>shiftS(-1);$('#sNext').onclick=()=>shiftS(1);$('#sNow').onclick=()=>{sMonth=null;renderSet()};
+$('#sSave').onclick=()=>{const r=+$('#sRate').value;if(!(r>0&&r<=100)){ask('비율 확인','수익 비율은 1~100 사이 숫자로 넣어 주세요.',null);return}
+  if(change(()=>{S.cfg=S.cfg.filter(c=>c.id!=='settle');S.cfg.push({id:'settle',rate:r})}))$('#st').textContent=`정산 수익 비율을 ${r}%로 저장했어요 · `+$('#st').textContent};
 
 /* 결제 완료 */
 let payS=null,payM=null;
@@ -1760,6 +1795,11 @@ $('#mOk').onclick=()=>{const tpl=$('#mTpl').value.trim(),o={id:'msg',ac:$('#mAc'
 
 /* ===== 수익 (설정 cfg/profit 이 있는 계정에서만 보임) =====
    회당 수익 = 회당 수강료(수강료 ÷ 결제 회차, 12·24회는 3개월 총액 ÷ 12·24) × 비율 − (일렉기타 수업이면 차감액) */
+/* 수익·정산 탭: 지인용 주소에서는 주인 구글 계정으로 로그인했을 때만 (메일 주소는 코드에 그대로 넣지 않고 SHA-256 값으로 비교) */
+const OWNER_H='26f3978f58f66fe303b11a266aa6ab3ae077a0a7be8f9f5c67b7e99f4aafd53f';let OWNER_OK=false;
+const ownerOK=()=>!FB_HOST||OWNER_OK;
+async function ownerCheck(user){let ok=false;try{if(user&&user.email){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(user.email.trim().toLowerCase()));ok=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===OWNER_H}}catch(e){}
+  if(ok!==OWNER_OK){OWNER_OK=ok;render()}}
 const incCfg=()=>S.cfg.find(c=>c.id==='profit')||null;
 const perSes=s=>(s.fee||0)/(s.plan||4);
 function sesProfit(s,eg){const c=incCfg();return Math.max(0,Math.round(perSes(s)*(+c.rate||0)/100)-(eg?(+c.egCut||0):0))}
@@ -2115,7 +2155,7 @@ if(FB_HOST&&!APP)(async()=>{
     const [A,U,F]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(FBV+f)));
     const app=A.initializeApp(FBC),auth=U.getAuth(app),fs=F.getFirestore(app);
     FB={U,auth};let started=false;
-    U.onAuthStateChanged(auth,user=>{fbUI(user);if(user&&!started){started=true;fbStart(F,fs,user.uid)}});
+    U.onAuthStateChanged(auth,user=>{fbUI(user);ownerCheck(user);if(user&&!started){started=true;fbStart(F,fs,user.uid)}});
   }catch(e){fbUI(null,'fail')}
 })();
 /* 카카오톡 등 앱 안의 브라우저로 열면: 앱 설치·구글 로그인이 안 되므로 [크롬으로 열기] 안내 */
