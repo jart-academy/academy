@@ -474,7 +474,7 @@ header h1{padding-right:56px}
   <section id="vWeek" hidden>
     <h2 class="s wkh"><span id="wTtl">주간 시간표</span><span class="seg" role="group" aria-label="보기" id="wMode"><button data-m="all" aria-pressed="true">전체</button><button data-m="eg" aria-pressed="false">일렉</button></span><span class="note" id="wRange" style="font-weight:500"></span></h2>
     <div class="regbar" style="margin-bottom:8px"><button class="pri" id="wPrint">인쇄</button><button id="wXls">엑셀 저장</button><span class="note" id="wMsg"></span></div>
-    <p class="note" style="margin-top:-6px">요일을 누르면 그 요일의 하루 시간표로 이동해요. 이름을 누르면 그 수업의 결석·일정 변경 창이 떠요. 위쪽 ◀ ▶로 이전 주·다음 주로 넘어가요. ☆는 임시·일정 변경 수업, 주황 줄과 E는 일렉기타 수업이에요.</p>
+    <p class="note" style="margin-top:-6px">요일을 누르면 그 요일의 하루 시간표로 이동해요. 이름을 누르면 학생 조회로 가고, 시간(파란 숫자)을 누르면 그 수업의 결석·일정 변경 창이 떠요. 위쪽 ◀ ▶로 이전 주·다음 주로 넘어가요. ☆는 임시·일정 변경 수업, 주황 줄과 E는 일렉기타 수업이에요.</p>
     <div class="scroll" id="week"></div>
   </section>
 
@@ -933,6 +933,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(b
     else openAbs(s,d,t);return}
   const r=e.target.closest('[data-rk]');if(r){const s=byId(r.dataset.rk);if(!s)return;view='all';filter='all';$('#q').value=s.name;
     document.querySelectorAll('#filt button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='all'));render();scrollTo(0,0)}});
+/* 이름 누르면: 전체 학생에서 그 학생 조회 (기록 펼침) */
+function goStu(s){view='all';filter='all';$('#q').value=s.name;open.add(s.id);
+  document.querySelectorAll('#filt button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='all'));render();
+  const q=$('#q');if(q){q.dispatchEvent(new Event('input',{bubbles:true}));const y=q.getBoundingClientRect().top+scrollY-70;scrollTo(0,Math.max(0,y))}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-stu]');if(!b)return;e.preventDefault();const s=byId(b.dataset.stu);if(s)goStu(s)});
 let autoScr=true; /* 앱을 열 때·하루 시간표 탭·[오늘]을 누를 때: 체크 끝난 수업은 위로 올려 둔 채로 */
 function renderDay(day,ents){
   renderChk();
@@ -953,16 +958,16 @@ function renderDay(day,ents){
     if(e.lead)return leadRow(e.lead);
     const s=e.s,on=e.rec?attended(s,day):attAt(s,day,e.t);
     if(e.ab&&(!on||e.ab.r==='일정 변경'))return `<div class="row abs${e.eg?' eg':''}"><div>
-      <div class="nm"><button type="button" class="nmb" data-ed="${s.id}" title="눌러서 정보·시간표 수정">${esc(s.name)}</button> ${egTagE(e,day)} <span class="tag ab">${e.ab.r==='일정 변경'?'일정 변경':'결석'}</span>${e.ab.mk===1?' <span class="tag mkw">보강 미정</span>':''}</div>
+      <div class="nm"><button type="button" class="nmb" data-stu="${s.id}" title="눌러서 학생 조회">${esc(s.name)}</button> ${egTagE(e,day)} <span class="tag ab">${e.ab.r==='일정 변경'?'일정 변경':'결석'}</span>${e.ab.mk===1?' <span class="tag mkw">보강 미정</span>':''}</div>
       <div class="note">${esc(absTxt(e.ab))}</div>${miniDots(s)}</div>
       <div class="acts">${e.ab.r==='일정 변경'&&e.ab.mv?`<button class="sm" data-a="remv" data-id="${s.id}" data-fd="${day}" data-ft="${e.t}">다시 변경</button>`:''}<button data-a="unabs" data-id="${s.id}" data-d="${day}" data-t="${e.t}">${e.ab.r==='일정 변경'?'변경 취소':'결석 취소'}</button></div></div>`;
     const x=e.rec?'':e.tmp?(e.from&&e.from.t?`<button class="sm" data-a="remv" data-id="${s.id}" data-fd="${e.from.d}" data-ft="${e.from.t}">다시 변경</button>`:'')+`<button class="sm" data-a="untmp" data-x="${e.tmp}" aria-label="${esc(s.name)} ${e.from?'일정 변경':'임시 등록'} 취소">${e.from?'변경 취소':'임시 취소'}</button>`
       :`<button class="sm" data-a="abs" data-id="${s.id}" data-t="${e.t}" aria-label="${esc(s.name)} 결석·일정 변경">결석·변경</button>`;
     const st=e.rec?'<span class="tag st">☆ 출석 기록</span>':e.tmp?(e.from?`<span class="tag st">☆ 변경</span>`:'<span class="tag st">☆ 임시</span>'):'';
     return `<div class="row${due(s)?' due':''}${on?' on':''}${e.tmp||e.rec?' tmp':''}${e.eg?' eg':''}"><div>
-      <div class="nm"><button type="button" class="nmb" data-ed="${s.id}" title="눌러서 정보·시간표 수정">${esc(s.name)}</button> ${st} ${egTagE(e,day)} ${tagOf(s)}</div>
+      <div class="nm"><button type="button" class="nmb" data-stu="${s.id}" title="눌러서 학생 조회">${esc(s.name)}</button> ${st} ${egTagE(e,day)} ${tagOf(s)}</div>
       ${e.rec?'<div class="note">정규 요일이 아닌 날 출석 (시간은 정규 수업 시간으로 표시)</div>':''}${e.from?`<div class="note">원래 ${fmt(e.from.d)} ${t12(e.from.t)} 수업</div>`:''}${s.note?`<div class="note">${esc(s.note)}</div>`:''}${miniDots(s)}</div>${actBtns(s,day,x,e.rec?null:e.t)}</div>`}).join('')}</div></div>`).join('');
-  if(loose.length)h+=`<div class="slot"><div class="tm" style="font-size:15px">시간표 외</div><div class="ppl">${loose.map(s=>`<div class="row on"><div><div class="nm"><button type="button" class="nmb" data-ed="${s.id}" title="눌러서 정보·시간표 수정">${esc(s.name)}</button> ${egTag(s)} ${tagOf(s)}</div>${miniDots(s)}</div>${actBtns(s,day)}</div>`).join('')}</div></div>`;
+  if(loose.length)h+=`<div class="slot"><div class="tm" style="font-size:15px">시간표 외</div><div class="ppl">${loose.map(s=>`<div class="row on"><div><div class="nm"><button type="button" class="nmb" data-stu="${s.id}" title="눌러서 학생 조회">${esc(s.name)}</button> ${egTag(s)} ${tagOf(s)}</div>${miniDots(s)}</div>${actBtns(s,day)}</div>`).join('')}</div></div>`;
   if(!h)h=`<div class="empty">${WD[parse(day).getDay()]}요일에 잡힌 수업이 없어요.<br>${S.students.length?'‘전체 학생 → 기록 → 정보·시간표 수정’에서 정규 수업 시간을 넣거나, 아래에서 임시 등록하세요.':'아래 ‘학생 추가’에서 학생과 수업 시간을 입력해 주세요.'}</div>`;
   if(nDone){const k=h.indexOf('\u0001'),bar=`<button type="button" data-a="dtop">위로</button>`;
     $('#dayDone').innerHTML=k<0?h:h.slice(0,k);
@@ -1030,7 +1035,7 @@ function renderWeek(day){
       const d=dates[i],hb=w===0&&(hr===HOLD_HR||hr===HOLD_HR+1);if(w===0&&hr===HOLD_HR+1)return '';
       const c=hb?wkSlot(d,w,hr).concat(wkSlot(d,w,hr+1)):wkSlot(d,w,hr);
       return (hb?'<td rowspan="2" class="hcell">':'<td>')+c.map(e=>{const ab=e.ab;
-        return `<span class="chip${ab?(ab.r==='일정 변경'?' ab amv':' ab aab'):''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" data-d="${d}" data-t="${e.t}"${e.tmp&&e.x?` data-x="${e.x}"`:''} role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 눌러서 결석·일정 변경${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em><span class="nmx">${esc(e.s.name)}</span>${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?(ab.r==='일정 변경'?`<small class="mvto">→ ${ab.mv?fmt(ab.mv).split('(')[0]+' '+t12(ab.mt||e.t):'변경'}</small>`:`<small class="abw">결석${ab.mk===1?' · 보강 미정':ab.r?' · '+esc(ab.r):''}</small>`):e.tmp&&e.from?`<small class="mvfr">← ${fmt(e.from.d).split('(')[0]}</small>`:(()=>{if(e.tmp)return '';const f=(e.s.sh||[]).find(h=>h.d>d&&h.d>today());return f&&dayDiff(d,f.d)<=28?`<small class="rsv">${fmt(f.d).split('(')[0]}~ 시간 변경</small>`:''})()}</span>`}).join('')+(hb&&(hl.length||!wkEg)?holdBox(hl,false):'')+'</td>';
+        return `<span class="chip${ab?(ab.r==='일정 변경'?' ab amv':' ab aab'):''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" data-d="${d}" data-t="${e.t}"${e.tmp&&e.x?` data-x="${e.x}"`:''} role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 이름: 학생 조회 · 시간: 결석·일정 변경${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em><span class="nmx">${esc(e.s.name)}</span>${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?(ab.r==='일정 변경'?`<small class="mvto">→ ${ab.mv?fmt(ab.mv).split('(')[0]+' '+t12(ab.mt||e.t):'변경'}</small>`:`<small class="abw">결석${ab.mk===1?' · 보강 미정':ab.r?' · '+esc(ab.r):''}</small>`):e.tmp&&e.from?`<small class="mvfr">← ${fmt(e.from.d).split('(')[0]}</small>`:(()=>{if(e.tmp)return '';const f=(e.s.sh||[]).find(h=>h.d>d&&h.d>today());return f&&dayDiff(d,f.d)<=28?`<small class="rsv">${fmt(f.d).split('(')[0]}~ 시간 변경</small>`:''})()}</span>`}).join('')+(hb&&(hl.length||!wkEg)?holdBox(hl,false):'')+'</td>';
     }).join('')+'</tr>';
   }
   $('#week').innerHTML=h+'</tbody></table>';
@@ -1392,6 +1397,7 @@ $('#chNo').onclick=()=>$('#chDlg').classList.remove('open');
 $('#chDlg').addEventListener('click',e=>{if(e.target.id==='chDlg'||e.target.closest('#chA button'))$('#chDlg').classList.remove('open')});
 document.addEventListener('click',e=>{const c=e.target.closest('#week .chip[data-sid]');if(!c)return;const s=byId(c.dataset.sid);
   if(!s){const L=leadById(c.dataset.sid);if(L)openLead(L);return}
+  if(!e.target.closest('em')){goStu(s);return} /* 이름 쪽 → 학생 조회, 시간 쪽 → 결석·일정 변경 */
   const d=c.dataset.d,t=c.dataset.t,ed=`<button data-ed="${s.id}">정보·시간표 수정</button>`;
   if(c.classList.contains('hd')||!d||!t){startEdit(s);return}
   if(c.dataset.x){const x=S.extra.find(y=>y.id===c.dataset.x);if(!x){startEdit(s);return}
