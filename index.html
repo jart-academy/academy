@@ -392,6 +392,8 @@ header h1{padding-right:56px}
 .chip.ab{background:light-dark(#eceef2,#23262e);color:var(--mute);text-decoration:line-through}
 .chip.ab em{color:var(--mute)}
 .chip.ab small{text-decoration:none;display:inline-block;margin-left:3px}
+.wk .chip.ab{text-decoration:none}.wk .chip.ab em,.wk .chip.ab .nmx{text-decoration:line-through}.chip.aab{background:light-dark(#fdecee,#3a1f24);color:light-dark(#b4535f,#e59aa4)}.chip.aab em{color:light-dark(#c98a92,#b07a82)}.wk .chip small.abw{display:block;margin:1px 0 0;font-size:11px;font-weight:700;color:light-dark(#d03a4c,#ff8a98)}
+.chip.amv{background:light-dark(#f1f2f6,#24262e);color:var(--mute)}.wk .chip small.mvto,.wk .chip small.mvfr{display:block;margin:1px 0 0;font-size:11px;font-weight:700;color:var(--vio);text-decoration:none}
 .wkh{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}.wkh .seg{font-size:15px;font-weight:600}.wkh .seg button{padding:6px 16px}
 .lcard .lh .lmsg{margin-left:auto;display:inline-flex;align-items:center;gap:4px}.lcard .lh .lmsg .note{font-size:12px;margin-right:2px}
 .chip.st{background:var(--vioBg);outline:1px dashed var(--vio);outline-offset:-1px}.chip.st em{color:var(--vio)}
@@ -1028,7 +1030,7 @@ function renderWeek(day){
       const d=dates[i],hb=w===0&&(hr===HOLD_HR||hr===HOLD_HR+1);if(w===0&&hr===HOLD_HR+1)return '';
       const c=hb?wkSlot(d,w,hr).concat(wkSlot(d,w,hr+1)):wkSlot(d,w,hr);
       return (hb?'<td rowspan="2" class="hcell">':'<td>')+c.map(e=>{const ab=e.ab;
-        return `<span class="chip${ab?' ab':''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" data-d="${d}" data-t="${e.t}"${e.tmp&&e.x?` data-x="${e.x}"`:''} role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 눌러서 결석·일정 변경${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em>${esc(e.s.name)}${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:(()=>{if(e.tmp)return '';const f=(e.s.sh||[]).find(h=>h.d>d&&h.d>today());return f&&dayDiff(d,f.d)<=28?`<small class="rsv">${fmt(f.d).split('(')[0]}~ 시간 변경</small>`:''})()}</span>`}).join('')+(hb&&(hl.length||!wkEg)?holdBox(hl,false):'')+'</td>';
+        return `<span class="chip${ab?(ab.r==='일정 변경'?' ab amv':' ab aab'):''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" data-d="${d}" data-t="${e.t}"${e.tmp&&e.x?` data-x="${e.x}"`:''} role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 눌러서 결석·일정 변경${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em><span class="nmx">${esc(e.s.name)}</span>${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?(ab.r==='일정 변경'?`<small class="mvto">→ ${ab.mv?fmt(ab.mv).split('(')[0]+' '+t12(ab.mt||e.t):'변경'}</small>`:`<small class="abw">결석${ab.mk===1?' · 보강 미정':ab.r?' · '+esc(ab.r):''}</small>`):e.tmp&&e.from?`<small class="mvfr">← ${fmt(e.from.d).split('(')[0]}</small>`:(()=>{if(e.tmp)return '';const f=(e.s.sh||[]).find(h=>h.d>d&&h.d>today());return f&&dayDiff(d,f.d)<=28?`<small class="rsv">${fmt(f.d).split('(')[0]}~ 시간 변경</small>`:''})()}</span>`}).join('')+(hb&&(hl.length||!wkEg)?holdBox(hl,false):'')+'</td>';
     }).join('')+'</tr>';
   }
   $('#week').innerHTML=h+'</tbody></table>';
