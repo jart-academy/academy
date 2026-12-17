@@ -396,7 +396,7 @@ header h1{padding-right:56px}
 .lcard .lh .lmsg{margin-left:auto;display:inline-flex;align-items:center;gap:4px}.lcard .lh .lmsg .note{font-size:12px;margin-right:2px}
 .chip.st{background:var(--vioBg);outline:1px dashed var(--vio);outline-offset:-1px}.chip.st em{color:var(--vio)}
 .wk .hold{border:1.5px dashed var(--mute);border-radius:10px;padding:6px 5px 2px;background:light-dark(#f4f4f6,#25252b)}
-.wk .hold .hh{font-size:12px;font-weight:700;color:var(--mute);margin:0 2px 4px}.wk .chip.hd{color:var(--mute)}.wk .chip.hd small{display:block;font-size:11px;opacity:.85}.wk .chip small.rsv{display:block;font-size:11px;font-weight:700;color:light-dark(#7a3fd0,#c9a6ff)}#shWhen{display:grid;grid-template-columns:1fr;width:100%;overflow:visible}#shWhen button{width:100%;white-space:normal}.shfut{margin-top:10px;padding:9px 12px;border-radius:10px;background:light-dark(#f3ecff,#2a2140);color:light-dark(#5b2bb0,#d6c2ff);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.shfut b{font-weight:700}
+.wk .hold .hh{font-size:12px;font-weight:700;color:var(--mute);margin:0 2px 4px}.wk .chip.hd{color:var(--mute)}.wk .chip.hd small{display:block;font-size:11px;opacity:.85}.wk .chip small.rsv{display:block;font-size:11px;font-weight:700;color:light-dark(#7a3fd0,#c9a6ff)}#shWhen{display:grid;grid-template-columns:1fr;width:100%;overflow:visible}#shWhen button{width:100%;white-space:normal}.acts [data-a=remv],.acts [data-a=untmp]{white-space:nowrap}.shfut{margin-top:10px;padding:9px 12px;border-radius:10px;background:light-dark(#f3ecff,#2a2140);color:light-dark(#5b2bb0,#d6c2ff);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.shfut b{font-weight:700}
 .tag.hd{background:light-dark(#e9e9ee,#33333a);color:var(--mute)}.row.held{opacity:.75}
 .chip.eg{box-shadow:inset 3px 0 0 #f0a020}
 .chip i{font-style:normal;font-size:11px;font-weight:700;color:light-dark(#a65c00,#ffc266);margin-left:3px}
@@ -951,8 +951,8 @@ function renderDay(day,ents){
     if(e.ab&&(!on||e.ab.r==='일정 변경'))return `<div class="row abs${e.eg?' eg':''}"><div>
       <div class="nm"><button type="button" class="nmb" data-ed="${s.id}" title="눌러서 정보·시간표 수정">${esc(s.name)}</button> ${egTagE(e,day)} <span class="tag ab">${e.ab.r==='일정 변경'?'일정 변경':'결석'}</span>${e.ab.mk===1?' <span class="tag mkw">보강 미정</span>':''}</div>
       <div class="note">${esc(absTxt(e.ab))}</div>${miniDots(s)}</div>
-      <div class="acts"><button data-a="unabs" data-id="${s.id}" data-d="${day}" data-t="${e.t}">${e.ab.r==='일정 변경'?'변경 취소':'결석 취소'}</button></div></div>`;
-    const x=e.rec?'':e.tmp?`<button class="sm" data-a="untmp" data-x="${e.tmp}" aria-label="${esc(s.name)} ${e.from?'일정 변경':'임시 등록'} 취소">${e.from?'변경 취소':'임시 취소'}</button>`
+      <div class="acts">${e.ab.r==='일정 변경'&&e.ab.mv?`<button class="sm" data-a="remv" data-id="${s.id}" data-fd="${day}" data-ft="${e.t}">다시 변경</button>`:''}<button data-a="unabs" data-id="${s.id}" data-d="${day}" data-t="${e.t}">${e.ab.r==='일정 변경'?'변경 취소':'결석 취소'}</button></div></div>`;
+    const x=e.rec?'':e.tmp?(e.from&&e.from.t?`<button class="sm" data-a="remv" data-id="${s.id}" data-fd="${e.from.d}" data-ft="${e.from.t}">다시 변경</button>`:'')+`<button class="sm" data-a="untmp" data-x="${e.tmp}" aria-label="${esc(s.name)} ${e.from?'일정 변경':'임시 등록'} 취소">${e.from?'변경 취소':'임시 취소'}</button>`
       :`<button class="sm" data-a="abs" data-id="${s.id}" data-t="${e.t}" aria-label="${esc(s.name)} 결석·일정 변경">결석·변경</button>`;
     const st=e.rec?'<span class="tag st">☆ 출석 기록</span>':e.tmp?(e.from?`<span class="tag st">☆ 변경</span>`:'<span class="tag st">☆ 임시</span>'):'';
     return `<div class="row${due(s)?' due':''}${on?' on':''}${e.tmp||e.rec?' tmp':''}${e.eg?' eg':''}"><div>
@@ -1391,10 +1391,13 @@ let AB=null;
 const addDays=(d,n)=>{const x=parse(d);x.setDate(x.getDate()+n);return ymd(x)};
 function absDays(s,a,b){const out=[];if(!b||b<a)b=a;if(b>addDays(a,92))b=addDays(a,92);
   for(let d=a;d<=b;d=addDays(d,1)){const w=parse(d).getDay();if(d===a||(active(s,d)&&schedAt(s,d).some(x=>x.w===w)))out.push(d)}return out}
-function openAbs(s,day,t){
-  AB={s,day,t,mode:'ab',why:'시험',eg:!egAt(s,day,t)};const f4=featSJ();$('#aMode [data-m=sj]').hidden=!f4;$('#aMode').classList.toggle('f4',f4);$('#aT').textContent=s.name+' 결석·일정 변경';
+function openAbs(s,day,t,re){
+  const ra=re&&s.abs.find(a=>a.d===day&&a.r==='일정 변경'&&a.mv&&(!a.t||a.t===t));
+  AB={s,day,t,mode:ra?'mv':'ab',why:'시험',eg:!egAt(s,day,t),re:ra?{d:ra.mv,t:ra.mt||t}:null};const f4=featSJ();$('#aMode [data-m=sj]').hidden=!f4;$('#aMode').classList.toggle('f4',f4);$('#aT').textContent=s.name+' 결석·일정 변경';
   $('#aFrom').innerHTML=`원래 수업: <b>${fmt(day)} ${t12(t)}</b>`;$('#aMemo').value='';$('#aTo').value='';$('#aTo').min=day;
-  $('#mD').value=addDays(day,1);$('#mT').innerHTML=topts(t);$('#aE').textContent='';absUpd();$('#absDlg').classList.add('open');
+  $('#mD').value=AB.re?AB.re.d:addDays(day,1);$('#mT').innerHTML=topts(AB.re?AB.re.t:t);$('#aE').textContent='';
+  if(AB.re){$('#aT').textContent=s.name+' 일정 다시 변경';$('#aFrom').innerHTML=`원래 수업: <b>${fmt(day)} ${t12(t)}</b><br>지금 바뀐 수업: <b>${fmt(AB.re.d)} ${t12(AB.re.t)}</b>`}
+  absUpd();$('#absDlg').classList.add('open');
 }
 function absUpd(){if(!AB)return;
   $('#aMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===AB.mode));
@@ -1407,9 +1410,10 @@ function absUpd(){if(!AB)return;
   if(AB.mode==='ab'){const ds=absDays(AB.s,AB.day,$('#aTo').value);
     $('#aInfo').textContent=ds.length>1?`${fmt(ds[0])} ~ ${fmt(ds[ds.length-1])} 사이 수업 ${ds.length}회가 결석으로 표시돼요.`:'시간표에는 그대로 보이고 ‘결석’으로 표시돼요. 출석률에도 결석으로 반영돼요.';
     $('#aOk').textContent='결석 등록'}
+  else if(AB.re){$('#aInfo').textContent=`새로 고른 날짜·시간으로 옮겨요. 지금 바뀐 수업(${fmt(AB.re.d)} ${t12(AB.re.t)})은 지워져요. 원래 날짜·시간을 고르면 원래 수업으로 돌아가요.`;$('#aOk').textContent='다시 변경'}
   else if(AB.mk){$('#aInfo').textContent=`보강 수업은 정한 날짜 시간표에 ☆ 표시로 보이고, 보강 일정 미정 알림에서 빠져요.`;$('#aOk').textContent='보강 등록'}
   else{$('#aInfo').textContent=`원래 수업은 ‘일정 변경’으로, 바뀐 수업은 ☆ 표시로 보여요. 이번 한 번만 적용돼요.`;$('#aOk').textContent='일정 변경'}
-  $('#aMode').hidden=!!AB.mk;$('#aMvH').textContent=AB.mk?'보강 수업':'바뀐 수업';
+  $('#aMode').hidden=!!(AB.mk||AB.re);$('#aMvH').textContent=AB.mk?'보강 수업':'바뀐 수업';
 }
 $('#aMode').onclick=e=>{const b=e.target.closest('[data-m]');if(b){AB.mode=b.dataset.m;$('#aE').textContent='';absUpd()}};
 $('#aSjB').onclick=e=>{const b=e.target.closest('[data-eg]');if(b){AB.eg=b.dataset.eg==='1';absUpd()}};
@@ -1432,12 +1436,19 @@ $('#aOk').onclick=()=>{
     $('#st').textContent=`${s.name} ${mk?'보강 일정 미정':'결석 '+ds.length+'회'}으로 등록했어요${nx?` (출석 체크 ${nx}회 취소)`:''} · `+$('#st').textContent;return}
   const nd=$('#mD').value,nt=$('#mT').value;
   if(!nd){$('#aE').textContent='바뀐 날짜를 골라 주세요.';return}
-  if(nd===day&&nt===t){$('#aE').textContent='원래 수업과 같은 날짜·시간이에요.';return}
-  $('#absDlg').classList.remove('open');const wasAtt=attAt(s,day,t),mkw=AB.mk||(s.abs.some(a=>a.d===day&&(!a.t||a.t===t)&&a.mk===1)?1:0);
+  const re=AB.re;
+  if(re&&nd===re.d&&nt===re.t){$('#aE').textContent='지금 바뀐 수업과 같은 날짜·시간이에요.';return}
+  if(nd===day&&nt===t){if(!re){$('#aE').textContent='원래 수업과 같은 날짜·시간이에요.';return}
+    /* 다시 변경에서 원래 날짜·시간을 고르면 원래 수업으로 되돌림 */
+    $('#absDlg').classList.remove('open');const ra=re&&attAt(s,re.d,re.t);
+    change(()=>{if(ra)attRemove(s,re.d,re.t);s.abs=s.abs.filter(a=>!(a.d===day&&a.r==='일정 변경'&&(!a.t||a.t===t)));S.extra=S.extra.filter(x=>!(x.sid===s.id&&x.from&&x.from.d===day&&(!x.from.t||x.from.t===t)))});
+    $('#st').textContent=`${s.name} 수업을 원래 ${fmt(day)} ${nt}로 되돌렸어요${ra?' (바뀐 시간 출석 체크 취소)':''} · `+$('#st').textContent;return}
+  $('#absDlg').classList.remove('open');const wasAtt=attAt(s,day,t),reAtt=re&&attAt(s,re.d,re.t),mkw=AB.mk||(s.abs.some(a=>a.d===day&&(!a.t||a.t===t)&&(a.mk===1||a.mkw))?1:0);
   change(()=>{if(wasAtt)attRemove(s,day,t); /* 원래 시간에 체크된 출석은 취소 */
+    if(reAtt)attRemove(s,re.d,re.t); /* 다시 변경: 지금 바뀐 시간에 체크된 출석도 취소 */
     s.abs=s.abs.filter(a=>!(a.d===day&&(!a.t||a.t===t)));S.extra=S.extra.filter(x=>!(x.sid===s.id&&x.from&&x.from.d===day&&(!x.from.t||x.from.t===t)));
     s.abs.push(Object.assign({d:day,t,r:'일정 변경',mv:nd,mt:nt},mkw?{mkw:1}:{}));S.extra.push({id:uid(),sid:s.id,d:nd,t:nt,from:{d:day,t}})});
-  $('#st').textContent=`${s.name} 수업을 ${fmt(nd)} ${nt}로 바꿨어요${wasAtt?' (원래 시간 출석 체크 취소)':''} · `+$('#st').textContent;
+  $('#st').textContent=`${s.name} 수업을 ${fmt(nd)} ${nt}로 ${re?'다시 ':''}바꿨어요${wasAtt?' (원래 시간 출석 체크 취소)':''}${reAtt?' (바뀐 시간 출석 체크 취소)':''} · `+$('#st').textContent;
 };
 
 /* 보류 (한동안 쉼 · 일정 미정) */
@@ -1585,6 +1596,7 @@ document.addEventListener('click',e=>{
     ask('임시 등록 취소',`${s?s.name:''} 학생의 ${fmt(day)} 임시 등록을 지울까요? 출석 기록은 그대로 남아요.`,()=>change(()=>{S.extra=S.extra.filter(y=>y!==x)}));return}
   const s=byId(b.dataset.id);if(!s)return;
   if(a==='abs'){openAbs(s,day,b.dataset.t);return}
+  if(a==='remv'){openAbs(s,b.dataset.fd,b.dataset.ft,true);return}
   if(a==='unabs'){const ab=absOf(s,b.dataset.d,b.dataset.t);if(!ab)return;const mv=ab.r==='일정 변경';
     ask(mv?'일정 변경 취소':'결석 취소',mv?`${s.name} 학생의 ${fmt(ab.d)} 수업을 원래대로 되돌리고, ${fmt(ab.mv)} ${ab.mt||''} 변경 수업은 지울까요?`:`${s.name} 학생의 ${fmt(ab.d)} 결석(${absTxt(ab)}) 표시를 지울까요?`,
       ()=>change(()=>{s.abs=s.abs.filter(x=>x!==ab);if(mv)S.extra=S.extra.filter(x=>!(x.sid===s.id&&x.from&&x.from.d===ab.d&&(!ab.t||!x.from.t||x.from.t===ab.t)))}));return}
