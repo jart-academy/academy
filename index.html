@@ -178,7 +178,7 @@ textarea{width:100%;min-height:120px;font-family:ui-monospace,monospace;font-siz
 .dlg label{margin-top:10px}.dlg input{width:100%}
 .err{color:var(--red);font-size:14px;min-height:1.4em;margin-top:6px}
 /* 매출 */
-.stl{display:grid;gap:12px}.stc{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px 22px}.stc>b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;margin:4px 0 2px}.stc small{color:var(--mute);font-size:14px}.stk{font-size:15px;color:var(--mute);font-weight:600}
+.stl{display:grid;gap:12px}.stlist{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:4px 10px}.stlist .t{font-size:14px}.stlist .t td,.stlist .t th{padding:9px 6px;white-space:nowrap}.stlist .t td:first-child{font-weight:600}.stlist .t td,.stlist .t th{padding:9px 5px}.stlist .pl{color:var(--mute)}.stc{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px 22px}.stc>b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;margin:4px 0 2px}.stc small{color:var(--mute);font-size:14px}.stk{font-size:15px;color:var(--mute);font-weight:600}
 .stm{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#e5e8ef)}.stm div{display:flex;justify-content:space-between;font-size:15px}.stm .note{margin-left:6px}
 .stc.fin{background:var(--grad);color:#fff}.stc.fin .stk,.stc.fin small{color:rgb(255 255 255/.85)}
 .strate{display:flex;align-items:center;gap:8px;margin:18px 2px 0;font-size:14px;color:var(--mute)}.strate label{display:flex;align-items:center;gap:8px;margin:0}.strate input{width:4.5em;text-align:right}
@@ -559,6 +559,8 @@ header h1{padding-right:56px}
     </div>
     <div class="note" id="sMsg" style="margin:8px 2px 0"></div>
     <div class="strate"><label>수익 비율<input id="sRate" inputmode="numeric" maxlength="3" autocomplete="off"></label><span>%</span><button class="dbtn" id="sSave">저장</button></div>
+    <h2 class="s" id="sListT" style="margin-top:22px">결제 내역</h2>
+    <div class="scroll stlist" id="sList"></div>
   </section>
 
   <section id="vInc" hidden>
@@ -1262,7 +1264,16 @@ function renderSet(){const m=sMonth||today().slice(0,7),[y,mm]=m.split('-').map(
   $('#sRateL').textContent=`(총 매출의 ${rate}%)`;$('#sInc').textContent=won(inc);$('#sIncN').textContent=`${won(rev)} × ${rate}%`;
   $('#sFin').textContent=(fin<0?'−':'')+won(Math.abs(fin));$('#sFinN').textContent=`총 수익 ${won(inc)} − 현금 매출 ${won(cash)}`;
   const odd=rows.filter(l=>!ORD.includes(l.m)||l.a==null).length;$('#sMsg').textContent=odd?`결제 방법이나 금액이 기록되지 않은 결제 ${odd}건은 빠져 있어요.`:'';
+  const sd=d=>fmt(d).split('(')[0];const L=[];S.students.forEach(s=>{const ps=s.log.filter(l=>l.t==='p');ps.forEach((l,i)=>{if(l.d.startsWith(m))L.push({s,l,f:payFirst(s,ps,i)})})});
+  L.sort((a,b)=>a.l.d.localeCompare(b.l.d)||a.s.name.localeCompare(b.s.name,'ko'));
+  $('#sListT').textContent=`결제 내역 ${L.length}건`;
+  $('#sList').innerHTML=L.length?`<table class="t"><thead><tr><th>이름</th><th>결제일</th><th>방법</th><th class="n">금액</th><th>첫 수업일</th></tr></thead><tbody>${L.map(({s,l,f})=>`<tr><td>${esc(s.name)}</td><td>${sd(l.d)}</td><td>${esc(l.m||'미기록')}</td><td class="n">${l.a!=null?won(l.a):'-'}</td><td>${f?(f.plan?`<span class="pl">${sd(f.d)} 예정</span>`:sd(f.d)):'-'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">이 달에는 결제 기록이 없어요.</div>';
   if(document.activeElement!==$('#sRate'))$('#sRate').value=rate}
+/* 결제분 첫 수업일: 이 결제로 시작한 회차의 첫 수업 (다음 결제가 마감한 회차의 첫날, 마지막 결제면 지금 회차의 첫날). 아직 수업 전이면 다음 정규 수업일(예정) */
+function payFirst(s,ps,i){const p=ps[i],nx=ps[i+1];
+  if(nx){if(nx.cyc&&nx.cyc.length)return {d:nx.cyc[0]}}else if(s.cur.length)return {d:s.cur[0]};
+  const a=s.log.filter(l=>l.t==='a'&&l.d>=p.d&&(!nx||l.d<nx.d)).map(l=>l.d).sort()[0];if(a)return {d:a};
+  if(nx)return null;let d=p.d>today()?p.d:today();for(let k=0;k<35;k++,d=addDays(d,1)){const w=parse(d).getDay();if(active(s,d)&&schedAt(s,d).some(x=>x.w===w))return {d,plan:true}}return null}
 const shiftS=n=>{const [y,m]=(sMonth||today().slice(0,7)).split('-').map(Number);const d=new Date(y,m-1+n,1);sMonth=d.getFullYear()+'-'+pad(d.getMonth()+1);renderSet()};
 $('#sPrev').onclick=()=>shiftS(-1);$('#sNext').onclick=()=>shiftS(1);$('#sNow').onclick=()=>{sMonth=null;renderSet()};
 $('#sSave').onclick=()=>{const r=+$('#sRate').value;if(!(r>0&&r<=100)){ask('비율 확인','수익 비율은 1~100 사이 숫자로 넣어 주세요.',null);return}
