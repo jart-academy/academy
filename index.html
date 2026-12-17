@@ -396,7 +396,7 @@ header h1{padding-right:56px}
 .lcard .lh .lmsg{margin-left:auto;display:inline-flex;align-items:center;gap:4px}.lcard .lh .lmsg .note{font-size:12px;margin-right:2px}
 .chip.st{background:var(--vioBg);outline:1px dashed var(--vio);outline-offset:-1px}.chip.st em{color:var(--vio)}
 .wk .hold{border:1.5px dashed var(--mute);border-radius:10px;padding:6px 5px 2px;background:light-dark(#f4f4f6,#25252b)}
-.wk .hold .hh{font-size:12px;font-weight:700;color:var(--mute);margin:0 2px 4px}.wk .chip.hd{color:var(--mute)}.wk .chip.hd small{display:block;font-size:11px;opacity:.85}.wk .chip small.rsv{display:block;font-size:11px;font-weight:700;color:light-dark(#7a3fd0,#c9a6ff)}#shWhen{display:grid;grid-template-columns:1fr;width:100%;overflow:visible}#shWhen button{width:100%;white-space:normal}.acts [data-a=remv],.acts [data-a=untmp]{white-space:nowrap}.shfut{margin-top:10px;padding:9px 12px;border-radius:10px;background:light-dark(#f3ecff,#2a2140);color:light-dark(#5b2bb0,#d6c2ff);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.shfut b{font-weight:700}
+.wk .hold .hh{font-size:12px;font-weight:700;color:var(--mute);margin:0 2px 4px}.wk .chip.hd{color:var(--mute)}.wk .chip.hd small{display:block;font-size:11px;opacity:.85}.wk .chip small.rsv{display:block;font-size:11px;font-weight:700;color:light-dark(#7a3fd0,#c9a6ff)}#shWhen{display:grid;grid-template-columns:1fr;width:100%;overflow:visible}#shWhen button{width:100%;white-space:normal}.acts [data-a=remv],.acts [data-a=untmp]{white-space:nowrap}.chacts{display:grid;gap:8px;margin-top:12px}.chacts button{width:100%;padding:12px;font-size:16px}.alnk{display:block;margin:10px auto 0;background:none;border:0;color:var(--p2,#3b5bdb);font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer}.shfut{margin-top:10px;padding:9px 12px;border-radius:10px;background:light-dark(#f3ecff,#2a2140);color:light-dark(#5b2bb0,#d6c2ff);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.shfut b{font-weight:700}
 .tag.hd{background:light-dark(#e9e9ee,#33333a);color:var(--mute)}.row.held{opacity:.75}
 .chip.eg{box-shadow:inset 3px 0 0 #f0a020}
 .chip i{font-style:normal;font-size:11px;font-weight:700;color:light-dark(#a65c00,#ffc266);margin-left:3px}
@@ -653,6 +653,7 @@ header h1{padding-right:56px}
   <p class="note" id="aInfo"></p>
   <div class="err" id="aE"></div>
   <div class="acts"><button id="aNo">취소</button><button class="pri" id="aOk">저장</button></div>
+  <button type="button" class="alnk" id="aEdit">정보·시간표 수정</button>
 </div></div>
 <div class="dlg" id="leadDlg" role="dialog" aria-modal="true" aria-labelledby="ldT"><div class="ldbox">
   <h3 id="ldT">새 상담 등록</h3>
@@ -724,6 +725,7 @@ header h1{padding-right:56px}
   <h4 style="margin:12px 0 4px">미리보기</h4><pre class="mprev" id="msgPrev"></pre>
   <div class="acts"><button id="mNo">취소</button><button class="pri" id="mOk">저장</button></div>
 </div></div>
+<div class="dlg" id="chDlg" role="dialog" aria-modal="true" aria-labelledby="chT"><div><h3 id="chT"></h3><p class="note" id="chB" style="margin:0 0 4px"></p><div class="chacts" id="chA"></div><div class="acts"><button id="chNo">닫기</button></div></div></div>
 <div class="dlg" id="dlg"><div><h3 id="dT"></h3><p id="dB" style="margin:0"></p><div class="acts"><button id="dNo">취소</button><button class="pri" id="dOk">확인</button></div></div></div>
 
 <script>
@@ -990,7 +992,7 @@ function addDaysY(d,n){const x=parse(d);x.setDate(x.getDate()+n);return ymd(x)}
 function weekDates(day){const base=parse(day),mon=new Date(base);mon.setDate(base.getDate()-((base.getDay()+6)%7));
   return ORDER.map((w,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return ymd(d)})}
 function weekCell(d,w,hr){const c=[];S.students.forEach(s=>{if(shown(s,d))schedAt(s,d).forEach(x=>{if(x.w===w&&+x.t.slice(0,2)===hr)c.push({s,t:x.t,ab:absOf(s,d,x.t),eg:egAt(s,d,x.t)})})});
-  S.extra.forEach(x=>{const s=byId(x.sid);if(s&&x.d===d&&+x.t.slice(0,2)===hr)c.push({s,t:x.t,tmp:1,from:x.from,eg:egOfExtra(s,x)})});
+  S.extra.forEach(x=>{const s=byId(x.sid);if(s&&x.d===d&&+x.t.slice(0,2)===hr)c.push({s,t:x.t,tmp:1,x:x.id,from:x.from,eg:egOfExtra(s,x)})});
   recEnts(d).forEach(e=>{if(+e.t.slice(0,2)===hr)c.push({...e,tmp:1})});
   leadEnts(d).forEach(e=>{if(+e.t.slice(0,2)===hr)c.push(e)});
   return c.sort(entSort).map(e=>({...e,ab:e.ab&&!e.tmp?absX(e.s,d,e.t):null}))}
@@ -1026,7 +1028,7 @@ function renderWeek(day){
       const d=dates[i],hb=w===0&&(hr===HOLD_HR||hr===HOLD_HR+1);if(w===0&&hr===HOLD_HR+1)return '';
       const c=hb?wkSlot(d,w,hr).concat(wkSlot(d,w,hr+1)):wkSlot(d,w,hr);
       return (hb?'<td rowspan="2" class="hcell">':'<td>')+c.map(e=>{const ab=e.ab;
-        return `<span class="chip${ab?' ab':''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 눌러서 정보·시간표 수정${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em>${esc(e.s.name)}${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:(()=>{if(e.tmp)return '';const f=(e.s.sh||[]).find(h=>h.d>d&&h.d>today());return f&&dayDiff(d,f.d)<=28?`<small class="rsv">${fmt(f.d).split('(')[0]}~ 시간 변경</small>`:''})()}</span>`}).join('')+(hb&&(hl.length||!wkEg)?holdBox(hl,false):'')+'</td>';
+        return `<span class="chip${ab?' ab':''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" data-d="${d}" data-t="${e.t}"${e.tmp&&e.x?` data-x="${e.x}"`:''} role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 눌러서 결석·일정 변경${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em>${esc(e.s.name)}${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:(()=>{if(e.tmp)return '';const f=(e.s.sh||[]).find(h=>h.d>d&&h.d>today());return f&&dayDiff(d,f.d)<=28?`<small class="rsv">${fmt(f.d).split('(')[0]}~ 시간 변경</small>`:''})()}</span>`}).join('')+(hb&&(hl.length||!wkEg)?holdBox(hl,false):'')+'</td>';
     }).join('')+'</tr>';
   }
   $('#week').innerHTML=h+'</tbody></table>';
@@ -1382,7 +1384,21 @@ $('#atOk').onclick=()=>{const {s,d,h}=AT,nd=$('#atD').value;
 };
 document.addEventListener('click',e=>{const t=e.target.closest('[data-att]');if(!t)return;
   const [id,d,h]=t.dataset.att.split('|'),s=byId(id);if(s){e.stopPropagation();openAtt(s,d||'',h)}},true);
-document.addEventListener('click',e=>{const c=e.target.closest('#week .chip[data-sid]');if(!c)return;const s=byId(c.dataset.sid);if(s)startEdit(s);else{const L=leadById(c.dataset.sid);if(L)openLead(L)}});
+/* 주간 시간표 칩: 그 수업의 결석·일정 변경 창 (보류 칩·체험은 그대로) */
+function chMenu(title,body,btns){$('#chT').textContent=title;$('#chB').textContent=body||'';$('#chA').innerHTML=btns;$('#chDlg').classList.add('open')}
+$('#chNo').onclick=()=>$('#chDlg').classList.remove('open');
+$('#chDlg').addEventListener('click',e=>{if(e.target.id==='chDlg'||e.target.closest('#chA button'))$('#chDlg').classList.remove('open')});
+document.addEventListener('click',e=>{const c=e.target.closest('#week .chip[data-sid]');if(!c)return;const s=byId(c.dataset.sid);
+  if(!s){const L=leadById(c.dataset.sid);if(L)openLead(L);return}
+  const d=c.dataset.d,t=c.dataset.t,ed=`<button data-ed="${s.id}">정보·시간표 수정</button>`;
+  if(c.classList.contains('hd')||!d||!t){startEdit(s);return}
+  if(c.dataset.x){const x=S.extra.find(y=>y.id===c.dataset.x);if(!x){startEdit(s);return}
+    if(x.from&&x.from.t){openAbs(s,x.from.d,x.from.t,true);return}
+    chMenu(`${s.name} · ${fmt(d)} ${t12(t)}`,'임시 등록한 수업이에요.',`<button data-a="untmp" data-x="${x.id}">임시 등록 취소</button>${ed}`);return}
+  const ab=absOf(s,d,t);
+  if(ab){const mv=ab.r==='일정 변경';chMenu(`${s.name} · ${fmt(d)} ${t12(t)}`,absTxt(ab),
+    (mv&&ab.mv?`<button class="pri" data-a="remv" data-id="${s.id}" data-fd="${d}" data-ft="${t}">다시 변경</button>`:'')+`<button data-a="unabs" data-id="${s.id}" data-d="${d}" data-t="${t}">${mv?'변경 취소':'결석 취소'}</button>${ed}`);return}
+  openAbs(s,d,t)});
 document.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('#week .chip[data-sid]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click()}});
 document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('.dot[data-att]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}});
 
@@ -1420,6 +1436,7 @@ $('#aSjB').onclick=e=>{const b=e.target.closest('[data-eg]');if(b){AB.eg=b.datas
 $('#aWhy').onclick=e=>{const b=e.target.closest('button');if(b){AB.why=b.textContent;absUpd()}};
 $('#aTo').onchange=absUpd;
 $('#aNo').onclick=()=>$('#absDlg').classList.remove('open');
+$('#aEdit').onclick=()=>{$('#absDlg').classList.remove('open');if(AB&&AB.s)startEdit(AB.s)};
 $('#absDlg').onclick=e=>{if(e.target.id==='absDlg')$('#absDlg').classList.remove('open')};
 $('#aOk').onclick=()=>{
   const {s,day,t}=AB;
@@ -1591,9 +1608,9 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;
   const day=$('#day').value,a=b.dataset.a;
   if(a==='untmp'){const x=S.extra.find(x=>x.id===b.dataset.x);const s=x&&byId(x.sid);
-    if(x&&x.from){ask('일정 변경 취소',`${s?s.name:''} 학생의 ${fmt(day)} ${x.t} 변경 수업을 지우고, 원래 ${fmt(x.from.d)} ${x.from.t} 수업으로 되돌릴까요? 출석 기록은 그대로 남아요.`,
+    if(x&&x.from){ask('일정 변경 취소',`${s?s.name:''} 학생의 ${fmt(x.d)} ${x.t} 변경 수업을 지우고, 원래 ${fmt(x.from.d)} ${x.from.t} 수업으로 되돌릴까요? 출석 기록은 그대로 남아요.`,
       ()=>change(()=>{S.extra=S.extra.filter(y=>y!==x);if(s)s.abs=s.abs.filter(a=>!(a.d===x.from.d&&a.r==='일정 변경'&&(!a.t||a.t===x.from.t)))}));return}
-    ask('임시 등록 취소',`${s?s.name:''} 학생의 ${fmt(day)} 임시 등록을 지울까요? 출석 기록은 그대로 남아요.`,()=>change(()=>{S.extra=S.extra.filter(y=>y!==x)}));return}
+    ask('임시 등록 취소',`${s?s.name:''} 학생의 ${fmt(x.d)} 임시 등록을 지울까요? 출석 기록은 그대로 남아요.`,()=>change(()=>{S.extra=S.extra.filter(y=>y!==x)}));return}
   const s=byId(b.dataset.id);if(!s)return;
   if(a==='abs'){openAbs(s,day,b.dataset.t);return}
   if(a==='remv'){openAbs(s,b.dataset.fd,b.dataset.ft,true);return}
