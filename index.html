@@ -418,6 +418,7 @@ header h1{padding-right:56px}
 /* 주간 시간표: 한 칸에 시간+이름 한 줄 */
 @media(min-width:900px){.wk .chip{font-size:12.5px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;padding:4px 5px}}
 .wk .chip em{margin-right:2px}
+.wk .chip b.wpay{display:block;width:max-content;margin:2px 0 0;padding:0 5px;border-radius:6px;background:#e3f6ec;color:#11804a;font-size:11px;font-weight:700;line-height:17px;white-space:nowrap;vertical-align:1px}
 .wk td{padding:5px 4px}.wk td.h{width:46px;padding-left:6px}.wk th:first-child{width:46px!important}.chip.ab small{margin-left:2px;font-size:11px}
 .chip i{display:inline-block;min-width:15px;padding:0 3px;border-radius:4px;background:light-dark(#ffe2b0,#4a3410);text-align:center;font-size:10.5px;line-height:15px;vertical-align:1px}
 #pw{display:none}
@@ -475,7 +476,7 @@ header h1{padding-right:56px}
   <section id="vWeek" hidden>
     <h2 class="s wkh"><span id="wTtl">주간 시간표</span><span class="seg" role="group" aria-label="보기" id="wMode"><button data-m="all" aria-pressed="true">전체</button><button data-m="eg" aria-pressed="false">일렉</button></span><span class="note" id="wRange" style="font-weight:500"></span></h2>
     <div class="regbar" style="margin-bottom:8px"><button class="pri" id="wPrint">인쇄</button><button id="wXls">엑셀 저장</button><span class="note" id="wMsg"></span></div>
-    <p class="note" style="margin-top:-6px">요일을 누르면 그 요일의 하루 시간표로 이동해요. 이름을 누르면 학생 조회로 가고, 시간(파란 숫자)을 누르면 그 수업의 결석·일정 변경 창이 떠요. 위쪽 ◀ ▶로 이전 주·다음 주로 넘어가요. ☆는 임시·일정 변경 수업, 주황 줄과 E는 일렉기타 수업이에요.</p>
+    <p class="note" style="margin-top:-6px">요일을 누르면 그 요일의 하루 시간표로 이동해요. 이름을 누르면 학생 조회로 가고, 시간(파란 숫자)을 누르면 그 수업의 결석·일정 변경 창이 떠요. 위쪽 ◀ ▶로 이전 주·다음 주로 넘어가요. ☆는 임시·일정 변경 수업, 주황 줄과 E는 일렉기타 수업이에요. 초록 표시는 그 주 결제예요 (카 카드 · 결 결제선생 · 김 김포페이 · 현 현금).</p>
     <div class="scroll" id="week"></div>
   </section>
 
@@ -1031,12 +1032,18 @@ function renderWeek(day){
   const dates=weekDates(day);wkToSet(dates);$('#wRange').textContent=wkLabel(dates);
   let h='<table class="wk"><thead><tr><th style="width:46px">시간</th>'+ORDER.map((w,i)=>`<th class="${dates[i]===today()?'today':''}"><button data-go="${dates[i]}">${WD[w]} <span style="font-weight:400">${fmt(dates[i]).split('(')[0]}</span></button></th>`).join('')+'</tr></thead><tbody>';
   const hl=wkHold(dates[0],dates[6]);
+  /* 이번 주 결제 표시: 결제한 날 이후 그 주 첫 수업 칸(없으면 결제 전 마지막 수업 칸)에 '카 12/18' */
+  const PAB={'카드':'카','김포페이':'김','결제선생':'결','현금':'현'},pk={},slots={};
+  dates.forEach((d,i)=>{const w=ORDER[i];for(let hr=WK_FROM;hr<=WK_TO;hr++)wkSlot(d,w,hr).forEach(e=>{if(!e.s||(e.ab&&e.ab.r==='일정 변경'))return;(slots[e.s.id]=slots[e.s.id]||[]).push(d+'|'+e.t)})});
+  Object.values(slots).forEach(a=>a.sort());
+  S.students.forEach(s=>(s.log||[]).forEach(l=>{if(l.t!=='p'||!l.d||l.d<dates[0]||l.d>dates[6])return;const a=slots[s.id];if(!a||!a.length)return;
+    const k=a.find(x=>x.slice(0,10)>=l.d)||a[a.length-1];(pk[s.id+'|'+k]=pk[s.id+'|'+k]||[]).push(`${PAB[l.m]||(l.m||'').slice(0,1)} ${fmt(l.d).split('(')[0]}`)}));
   for(let hr=WK_FROM;hr<=WK_TO;hr++){
     h+=`<tr><td class="h">${wkLab(hr)}</td>`+ORDER.map((w,i)=>{
       const d=dates[i],hb=w===0&&(hr===HOLD_HR||hr===HOLD_HR+1);if(w===0&&hr===HOLD_HR+1)return '';
       const c=hb?wkSlot(d,w,hr).concat(wkSlot(d,w,hr+1)):wkSlot(d,w,hr);
       return (hb?'<td rowspan="2" class="hcell">':'<td>')+c.map(e=>{const ab=e.ab;
-        return `<span class="chip${ab?(ab.r==='일정 변경'?' ab amv':' ab aab'):''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" data-d="${d}" data-t="${e.t}"${e.tmp&&e.x?` data-x="${e.x}"`:''} role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 이름: 학생 조회 · 시간: 결석·일정 변경${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em><span class="nmx">${esc(e.s.name)}</span>${e.eg?'<i aria-label="일렉기타">E</i>':''}${ab?(ab.r==='일정 변경'?`<small class="mvto">→ ${ab.mv?fmt(ab.mv).split('(')[0]+' '+t12(ab.mt||e.t):'변경'}</small>`:`<small class="abw">결석${ab.mk===1?' · 보강 미정':ab.r?' · '+esc(ab.r):''}</small>`):e.tmp&&e.from?`<small class="mvfr">← ${fmt(e.from.d).split('(')[0]}</small>`:(()=>{if(e.tmp)return '';const f=(e.s.sh||[]).find(h=>h.d>d&&h.d>today());return f&&dayDiff(d,f.d)<=28?`<small class="rsv">${fmt(f.d).split('(')[0]}~ 시간 변경</small>`:''})()}</span>`}).join('')+(hb&&(hl.length||!wkEg)?holdBox(hl,false):'')+'</td>';
+        return `<span class="chip${ab?(ab.r==='일정 변경'?' ab amv':' ab aab'):''}${e.tmp?' st':''}${e.eg?' eg':''}" data-sid="${e.s.id}" data-d="${d}" data-t="${e.t}"${e.tmp&&e.x?` data-x="${e.x}"`:''} role="button" tabindex="0" title="${esc(t12(e.t)+' '+e.s.name+(e.eg?' (일렉기타)':''))} · 이름: 학생 조회 · 시간: 결석·일정 변경${ab?' · '+esc(absTxt(e.ab)):e.from?' · 원래 '+fmt(e.from.d)+' '+e.from.t:''}"><em>${e.tmp?'☆':''}${t12(e.t)}</em><span class="nmx">${esc(e.s.name)}</span>${e.eg?'<i aria-label="일렉기타">E</i>':''}${(pk[e.s.id+'|'+d+'|'+e.t]||[]).map(x=>`<b class="wpay" title="이번 주 결제">${x}</b>`).join('')}${ab?(ab.r==='일정 변경'?`<small class="mvto">→ ${ab.mv?fmt(ab.mv).split('(')[0]+' '+t12(ab.mt||e.t):'변경'}</small>`:`<small class="abw">결석${ab.mk===1?' · 보강 미정':ab.r?' · '+esc(ab.r):''}</small>`):e.tmp&&e.from?`<small class="mvfr">← ${fmt(e.from.d).split('(')[0]}</small>`:(()=>{if(e.tmp)return '';const f=(e.s.sh||[]).find(h=>h.d>d&&h.d>today());return f&&dayDiff(d,f.d)<=28?`<small class="rsv">${fmt(f.d).split('(')[0]}~ 시간 변경</small>`:''})()}</span>`}).join('')+(hb&&(hl.length||!wkEg)?holdBox(hl,false):'')+'</td>';
     }).join('')+'</tr>';
   }
   $('#week').innerHTML=h+'</tbody></table>';
