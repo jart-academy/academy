@@ -1032,9 +1032,9 @@ function renderWeek(day){
   const dates=weekDates(day);wkToSet(dates);$('#wRange').textContent=wkLabel(dates);
   let h='<table class="wk"><thead><tr><th style="width:46px">시간</th>'+ORDER.map((w,i)=>`<th class="${dates[i]===today()?'today':''}"><button data-go="${dates[i]}">${WD[w]} <span style="font-weight:400">${fmt(dates[i]).split('(')[0]}</span></button></th>`).join('')+'</tr></thead><tbody>';
   const hl=wkHold(dates[0],dates[6]);
-  /* 이번 주 결제 표시: 결제한 날 이후 그 주 첫 수업 칸(없으면 결제 전 마지막 수업 칸)에 '카 12/18' */
+  /* 이번 주 결제 표시: 결제한 날 이후 그 주 첫 수업 칸(없으면 결제 전 마지막 수업 칸, 일정 변경이면 원래 일정 칸)에 '카 12/18' */
   const PAB={'카드':'카','김포페이':'김','결제선생':'결','현금':'현'},pk={},slots={};
-  dates.forEach((d,i)=>{const w=ORDER[i];for(let hr=WK_FROM;hr<=WK_TO;hr++)wkSlot(d,w,hr).forEach(e=>{if(!e.s||(e.ab&&e.ab.r==='일정 변경'))return;(slots[e.s.id]=slots[e.s.id]||[]).push(d+'|'+e.t)})});
+  dates.forEach((d,i)=>{const w=ORDER[i];for(let hr=WK_FROM;hr<=WK_TO;hr++)wkSlot(d,w,hr).forEach(e=>{if(!e.s||(e.tmp&&e.from))return; /* 일정 변경된 ☆칸 말고 원래 일정 칸에 */(slots[e.s.id]=slots[e.s.id]||[]).push(d+'|'+e.t)})});
   Object.values(slots).forEach(a=>a.sort());
   S.students.forEach(s=>(s.log||[]).forEach(l=>{if(l.t!=='p'||!l.d||l.d<dates[0]||l.d>dates[6])return;const a=slots[s.id];if(!a||!a.length)return;
     const k=a.find(x=>x.slice(0,10)>=l.d)||a[a.length-1];(pk[s.id+'|'+k]=pk[s.id+'|'+k]||[]).push(`${PAB[l.m]||(l.m||'').slice(0,1)} ${fmt(l.d).split('(')[0]}`)}));
