@@ -790,11 +790,11 @@ addEventListener('hashchange',()=>{if(FB_HOST)featApply()});
 const egOv=(s,d,t)=>(s.sx||[]).find(o=>o.d===d&&o.t===t);
 function egAt(s,d,t){const o=egOv(s,d,t);if(o)return !!o.eg;return egBase(s,d,t)}
 function egBase(s,d,t){if(s.eg)return true;const w=parse(d).getDay();return schedAt(s,d).some(x=>x.w===w&&x.t===t&&x.eg)}
-const egOfExtra=(s,x)=>{const o=egOv(s,x.d,x.t);if(o)return !!o.eg;return s.eg||(x.from?egAt(s,x.from.d,x.from.t):false)};
+const egOfExtra=(s,x)=>{const o=egOv(s,x.d,x.t);if(o)return !!o.eg;return x.from?egAt(s,x.from.d,x.from.t):!!s.eg}; /* 일정 변경한 수업은 원래 수업의 '이번만 과목 변경'을 그대로 따라감 */
 /* 같은 시간 안 순서: 맨 위 고정(pri, 요청 시 데이터에 직접 지정) → 일반 → 일렉 → 이름 */
 const entSort=(a,b)=>a.t.localeCompare(b.t)||((a.s.pri||0)-(b.s.pri||0))||(a.eg?1:0)-(b.eg?1:0)||a.s.name.localeCompare(b.s.name,'ko');
 const egTag=s=>s.eg?'<span class="tag eg">일렉</span>':egAny(s)?'<span class="tag eg">일렉 일부</span>':'';
-const egTagE=(e,d)=>{const o=d&&e.s&&egOv(e.s,d,e.t);if(o)return o.eg?'<span class="tag eg">일렉 · 이번만</span>':'<span class="tag sj">통기타 · 이번만</span>';return e.eg?'<span class="tag eg">일렉</span>':''};
+const egTagE=(e,d)=>{const o=d&&e.s&&(egOv(e.s,d,e.t)||(e.from&&egOv(e.s,e.from.d,e.from.t)));if(o)return o.eg?'<span class="tag eg">일렉 · 이번만</span>':'<span class="tag sj">통기타 · 이번만</span>';return e.eg?'<span class="tag eg">일렉</span>':''};
 const absTxt=a=>a.r==='일정 변경'?`${fmt(a.mv)} ${a.mt?t12(a.mt):''}로 변경${a.mkw?' (보강)':''}`:a.r+(a.m?' · '+a.m:'')+(a.mk===1?' · 보강 일정 미정':a.mk===2?' · 보강 없이 종료':'');
 /* 보강 일정 미정: 결석 기록 a.mk=1 (보강 없이 종료하면 2, 날짜가 정해지면 일정 변경으로 바뀌고 mkw=1) */
 const mkList=()=>{const out=[];S.students.forEach(s=>{if(ended(s))return;s.abs.forEach(a=>{if(a.mk===1)out.push({s,a})})});return out.sort((x,y)=>(x.a.d+(x.a.t||'')).localeCompare(y.a.d+(y.a.t||''))||x.s.name.localeCompare(y.s.name,'ko'))};
@@ -1873,7 +1873,7 @@ async function ownerCheck(user){let ok=false;try{if(user&&user.email){const b=aw
 const incCfg=()=>S.cfg.find(c=>c.id==='profit')||null;
 const perSes=s=>(s.fee||0)/(s.plan||4);
 function sesProfit(s,eg){const c=incCfg();return Math.max(0,Math.round(perSes(s)*(+c.rate||0)/100)-(eg?(+c.egCut||0):0))}
-function sesEg(s,d,h){if(h){const o=egOv(s,d,h);if(o)return !!o.eg}if(s.eg&&!(s.sx||[]).some(o=>o.d===d))return true;const w=parse(d).getDay();
+function sesEg(s,d,h){if(h){const o=egOv(s,d,h);if(o)return !!o.eg}if(s.eg&&!(s.sx||[]).some(o=>o.d===d)&&!S.extra.some(x=>x.sid===s.id&&x.d===d&&x.from&&egOv(s,x.from.d,x.from.t)))return true;const w=parse(d).getDay();
   if(h)return schedAt(s,d).some(x=>x.w===w&&x.t===h&&egAt(s,d,h))||S.extra.some(x=>x.sid===s.id&&x.d===d&&x.t===h&&egOfExtra(s,x));
   return schedAt(s,d).some(x=>x.w===w&&egAt(s,d,x.t))||S.extra.some(x=>x.sid===s.id&&x.d===d&&egOfExtra(s,x))}
 let incMode='w',incBase=null;
