@@ -1028,16 +1028,19 @@ function weekSlot(d,w,hr){const off=w===6?-1:w===0?0:(hr<12?0:1),lo=hr===WK_FROM
   for(let h=lo;h<=hi;h++)hs.push(h);return hs.flatMap(h=>weekCell(d,w,h))}
 const wkLab=hr=>(hr<=12?hr:hr-11)+'시';
 const wkLabel=ds=>`${ds[0].replace(/-/g,'.')}(월) ~ ${ds[6].slice(5).replace('-','.')}(일)`;
+function wkPayMap(dates,full){
+  const pk={},PAB={'카드':'카','김포페이':'김','결제선생':'결','현금':'현'},slots={};
+  dates.forEach((d,i)=>{const w=ORDER[i];for(let hr=WK_FROM;hr<=WK_TO;hr++)wkSlot(d,w,hr).forEach(e=>{if(!e.s||(e.tmp&&e.from))return; /* 일정 변경된 ☆칸 말고 원래 일정 칸에 */(slots[e.s.id]=slots[e.s.id]||[]).push(d+'|'+e.t)})});
+  Object.values(slots).forEach(a=>a.sort());
+  S.students.forEach(s=>(s.log||[]).forEach(l=>{if(l.t!=='p'||!l.d||l.d<dates[0]||l.d>dates[6])return;const a=slots[s.id];if(!a||!a.length)return;
+    const k=a.find(x=>x.slice(0,10)>=l.d)||a[a.length-1];(pk[s.id+'|'+k]=pk[s.id+'|'+k]||[]).push(full?`${l.m||'결제'} ${fmt(l.d).split('(')[0]}`:`${PAB[l.m]||(l.m||'').slice(0,1)} ${fmt(l.d).split('(')[0]}`)}));
+  return pk}
 function renderWeek(day){
   const dates=weekDates(day);wkToSet(dates);$('#wRange').textContent=wkLabel(dates);
   let h='<table class="wk"><thead><tr><th style="width:46px">시간</th>'+ORDER.map((w,i)=>`<th class="${dates[i]===today()?'today':''}"><button data-go="${dates[i]}">${WD[w]} <span style="font-weight:400">${fmt(dates[i]).split('(')[0]}</span></button></th>`).join('')+'</tr></thead><tbody>';
   const hl=wkHold(dates[0],dates[6]);
   /* 이번 주 결제 표시: 결제한 날 이후 그 주 첫 수업 칸(없으면 결제 전 마지막 수업 칸, 일정 변경이면 원래 일정 칸)에 '카 12/18' */
-  const PAB={'카드':'카','김포페이':'김','결제선생':'결','현금':'현'},pk={},slots={};
-  dates.forEach((d,i)=>{const w=ORDER[i];for(let hr=WK_FROM;hr<=WK_TO;hr++)wkSlot(d,w,hr).forEach(e=>{if(!e.s||(e.tmp&&e.from))return; /* 일정 변경된 ☆칸 말고 원래 일정 칸에 */(slots[e.s.id]=slots[e.s.id]||[]).push(d+'|'+e.t)})});
-  Object.values(slots).forEach(a=>a.sort());
-  S.students.forEach(s=>(s.log||[]).forEach(l=>{if(l.t!=='p'||!l.d||l.d<dates[0]||l.d>dates[6])return;const a=slots[s.id];if(!a||!a.length)return;
-    const k=a.find(x=>x.slice(0,10)>=l.d)||a[a.length-1];(pk[s.id+'|'+k]=pk[s.id+'|'+k]||[]).push(`${PAB[l.m]||(l.m||'').slice(0,1)} ${fmt(l.d).split('(')[0]}`)}));
+  const pk=wkPayMap(dates);
   for(let hr=WK_FROM;hr<=WK_TO;hr++){
     h+=`<tr><td class="h">${wkLab(hr)}</td>`+ORDER.map((w,i)=>{
       const d=dates[i],hb=w===0&&(hr===HOLD_HR||hr===HOLD_HR+1);if(w===0&&hr===HOLD_HR+1)return '';
@@ -1960,10 +1963,11 @@ function revXls(all){const rows=[];S.students.forEach(s=>s.log.forEach(l=>{if(l.
   rows.sort((a,b)=>a[0].localeCompare(b[0])||a[1].localeCompare(b[1],'ko'));const tot=rows.reduce((a,r)=>a+(+r[3]||0),0);
   saveFile(`매출_${all?'전체':rMonth}.csv`,csvOut([['결제일','학생','결제 방법','금액'],...rows,['합계','','',tot]]),'text/csv','#rMsg')}
 /* 주간 시간표 엑셀: 행 = 시간, 열 = 월~일. 한 칸에 여러 학생은 줄바꿈 */
-$('#wXls').onclick=()=>{const day=$('#day').value||today(),dates=weekDates(day);wkToSet(dates);
+$('#wXls').onclick=()=>{const day=$('#day').value||today(),dates=weekDates(day);wkToSet(dates);const pk=wkPayMap(dates,true);
   const cell=(d,w,hr)=>wkSlot(d,w,hr).map(e=>{const ab=e.ab;let s=(e.tmp?'☆':'')+t12(e.t)+' '+e.s.name+(e.eg?' (일렉)':'');
     if(ab)s+=ab.r==='일정 변경'?` [변경 → ${ab.mv?fmt(ab.mv).split('(')[0]+' '+t12(ab.mt||e.t):''}]`:` [결석${ab.mk===1?' · 보강 미정':ab.r?' · '+ab.r:''}]`;
-    else if(e.tmp&&e.from)s+=` [← ${fmt(e.from.d).split('(')[0]}]`;return s}).join('\n');
+    else if(e.tmp&&e.from)s+=` [← ${fmt(e.from.d).split('(')[0]}]`;
+    (pk[e.s.id+'|'+d+'|'+e.t]||[]).forEach(x=>s+=` [결제 · ${x}]`);return s}).join('\n');
   const rows=[['시간',...ORDER.map((w,i)=>`${WD[w]} ${fmt(dates[i]).split('(')[0]}`)]];
   for(let hr=WK_FROM;hr<=WK_TO;hr++)rows.push([wkLab(hr),...ORDER.map((w,i)=>cell(dates[i],w,hr))]);
   const hl=wkHold(dates[0],dates[6]);if(hl.length)rows.push(['보류',hl.map(s=>s.name+(egAny(s)?' (일렉)':'')).join('\n'),'','','','','','']);
