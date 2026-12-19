@@ -1433,7 +1433,7 @@ function openAbs(s,day,t,re){
   const ra=re&&s.abs.find(a=>a.d===day&&a.r==='일정 변경'&&a.mv&&(!a.t||a.t===t));
   AB={s,day,t,mode:ra?'mv':'ab',why:'시험',eg:!egAt(s,day,t),re:ra?{d:ra.mv,t:ra.mt||t}:null};const f4=featSJ();$('#aMode [data-m=sj]').hidden=!f4;$('#aMode').classList.toggle('f4',f4);$('#aT').textContent=s.name+' 결석·일정 변경';
   $('#aFrom').innerHTML=`원래 수업: <b>${fmt(day)} ${t12(t)}</b>`;$('#aMemo').value='';$('#aTo').value='';$('#aTo').min=day;
-  $('#mD').value=AB.re?AB.re.d:addDays(day,1);$('#mT').innerHTML=topts(AB.re?AB.re.t:t);$('#aE').textContent='';
+  $('#mD').value=AB.re?AB.re.d:day;$('#mT').innerHTML=topts(AB.re?AB.re.t:t);$('#aE').textContent='';
   if(AB.re){$('#aT').textContent=s.name+' 일정 다시 변경';$('#aFrom').innerHTML=`원래 수업: <b>${fmt(day)} ${t12(t)}</b><br>지금 바뀐 수업: <b>${fmt(AB.re.d)} ${t12(AB.re.t)}</b>`}
   absUpd();$('#absDlg').classList.add('open');
 }
