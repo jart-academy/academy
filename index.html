@@ -62,6 +62,7 @@ details.chkd>summary h2::after{content:" ▾";font-size:13px}details.chkd[open]>
 .incset{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}.incset input{width:5.5em;min-height:36px;text-align:right}
 #iStu td.n,#iStu th.n{text-align:right}#iStu tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .statg>div{padding:16px 18px}.statg b{font-size:30px}
+.statg>.kdel b{color:var(--p2)}.lwk{font-size:.6em;font-weight:700;color:var(--mute)}.statg>.kdel.dn b{color:var(--red)}
 .sum .updown b{display:flex;gap:4px 14px;flex-wrap:wrap}.updown .up{color:var(--blue)}.updown .dn{color:var(--red)}
 .chg td.sg{font-weight:700;width:2.5em}.chg tr.up td.sg{color:var(--blue)}.chg tr.dn td.sg{color:var(--red)}
 .row.ended{opacity:.62}.row.ended:hover{opacity:1}
@@ -544,7 +545,9 @@ header h1{padding-right:56px}
       <div class="rate">이번 주 출석률<b id="rW">-</b><small id="rWn"></small><i><span id="rWb"></span></i></div>
       <div class="rate">이번 달 출석률<b id="rM">-</b><small id="rMn"></small><i><span id="rMb"></span></i></div>
       <div>이번 주 총 수업 회차<b id="kTot">0회</b><small id="kTotN"></small></div>
+      <div class="kdel">주당 수업 증감<b id="kDel">0회</b><small id="kDelN"></small></div>
       <div>신규 등록<b id="kNew">0명 (0회)</b><small id="kNewN"></small></div>
+      <div>횟수 변경<b id="kMod">0회</b><small id="kModN"></small></div>
       <div>수업 종료<b id="kEnd">0명 (0회)</b><small id="kEndN"></small></div>
     </div>
     <h2 class="s" id="kChgT">신규 등록 · 수업 종료 학생</h2>
@@ -1528,13 +1531,22 @@ function renderStat(){
   const news=S.students.filter(s=>inW(startOf(s))&&!(s.joined&&s.joined<startOf(s).slice(0,7))).map(s=>({s,d:startOf(s),sc:schedAt(s,wb)}));
   const ends=S.students.filter(s=>inW(s.end)).map(s=>({s,d:s.end,sc:schedAt(s,s.end)}));
   const sumN=a=>a.reduce((n,r)=>n+r.sc.length,0);
-  $('#kNew').textContent=`${news.length}명 (${sumN(news)}회)`;$('#kEnd').textContent=`${ends.length}명 (${sumN(ends)}회)`;
+  /* 횟수 변경: 이 주에 시간표가 바뀐(예약 포함) 기존 학생의 주당 회차 증감. 이 주 신규 학생은 신규에 최종 회차로 이미 들어가 있어서 뺌 */
+  const newIds=new Set(news.map(r=>r.s.id)),mods=[];
+  S.students.forEach(s=>{if(newIds.has(s.id)||!Array.isArray(s.sh))return;const sh=s.sh.slice().sort((a,b)=>a.d.localeCompare(b.d));
+    sh.forEach((x,i)=>{if(!i||!inW(x.d)||(s.end&&s.end<x.d))return;const pv=sh[i-1].sched||[],dl=(x.sched||[]).length-pv.length;if(dl)mods.push({s,d:x.d,pv,sc:x.sched||[],dl})})});
+  const sg=n=>(n>0?'+':n<0?'−':'')+Math.abs(n)+'회',nN=sumN(news),nE=sumN(ends),nM=mods.reduce((n,r)=>n+r.dl,0),tot=nN+nM-nE;
+  $('#kDel').textContent=sg(tot);$('#kDel').parentElement.classList.toggle('dn',tot<0);
+  const mU=mods.reduce((n,r)=>n+Math.max(r.dl,0),0),mD=mods.reduce((n,r)=>n+Math.min(r.dl,0),0);
+  $('#kDelN').textContent=`신규 ${sg(nN)} · 늘림 ${sg(mU)} · 줄임 ${sg(mD)} · 종료 ${sg(-nE)}`;
+  $('#kMod').textContent=mU&&mD?`${sg(mU)} / ${sg(mD)}`:sg(nM);$('#kModN').textContent=mods.length?mods.map(r=>`${r.s.name} 주${r.pv.length}→${r.sc.length}회`).join(', '):'이 주에 횟수를 바꾼 학생 없음';
+  $('#kNew').textContent=`${news.length}명 (${sg(nN)})`;$('#kEnd').textContent=`${ends.length}명 (${sg(-nE)})`;
   $('#kNewN').textContent=news.length?news.map(r=>r.s.name).join(', '):'이 주에 새로 시작한 학생 없음';
   $('#kEndN').textContent=ends.length?ends.map(r=>r.s.name).join(', '):'이 주에 수업을 마친 학생 없음';
   const st=a=>a.slice().sort((x,y)=>ORDER.indexOf(x.sc[0]?.w)-ORDER.indexOf(y.sc[0]?.w));
-  const rows=st(news).map(r=>({...r,k:'신규 등록',c:'up'})).concat(st(ends).map(r=>({...r,k:'수업 종료',c:'dn'})));
-  $('#kChgT').textContent=`신규 등록 · 수업 종료 학생 (${isNow?'이번 주':fmt(wa)+' 주'})`;
-  $('#kChg').innerHTML=rows.length?`<table class="t chg"><thead><tr><th>구분</th><th>학생</th><th>${'날짜'}</th><th>정규 수업</th><th class="n">주당</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r.c}"><td>${r.k}</td><td>${esc(r.s.name)}</td><td>${fmt(r.d)}${r.c==='dn'&&r.d>td?' 예정':''}</td><td>${r.sc.slice().sort((a,b)=>ORDER.indexOf(a.w)-ORDER.indexOf(b.w)||a.t.localeCompare(b.t)).map(x=>WD[x.w]+' '+t12(x.t)).join(' · ')||'-'}</td><td class="n">${r.sc.length}회</td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="box-shadow:none;border:0">이 주에 신규 등록·수업 종료 학생이 없어요.</div>';
+  const rows=st(news).map(r=>({...r,k:'신규 등록',c:'up',dl:r.sc.length})).concat(mods.map(r=>({...r,k:'횟수 변경',c:r.dl>0?'up':'dn'})),st(ends).map(r=>({...r,k:'수업 종료',c:'dn',dl:-r.sc.length})));
+  $('#kChgT').textContent=`신규 등록 · 횟수 변경 · 수업 종료 학생 (${isNow?'이번 주':fmt(wa)+' 주'})`;
+  $('#kChg').innerHTML=rows.length?`<table class="t chg"><thead><tr><th>구분</th><th>학생</th><th>${'날짜'}</th><th>정규 수업</th><th class="n">증감</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r.c}"><td>${r.k}</td><td>${esc(r.s.name)}</td><td>${fmt(r.d)}${r.c==='dn'&&r.d>td?' 예정':''}</td><td>${r.pv?`주${r.pv.length}회 → <b>주${r.sc.length}회</b> · `:''}${r.sc.slice().sort((a,b)=>ORDER.indexOf(a.w)-ORDER.indexOf(b.w)||a.t.localeCompare(b.t)).map(x=>WD[x.w]+' '+t12(x.t)).join(' · ')||'-'}</td><td class="n"><b>${sg(r.dl)}</b></td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="box-shadow:none;border:0">이 주에 신규 등록·횟수 변경·수업 종료 학생이 없어요.</div>';
   const list=S.students.filter(s=>!ended(s)).map(s=>({s,w:rateOf(s,wa,wb),m:rateOf(s,mA,mB)})).filter(r=>r.w.n||r.m.n)
     .sort((a,b)=>(pct(a.m)??101)-(pct(b.m)??101)||a.s.name.localeCompare(b.s.name,'ko'));
   $('#kStu').innerHTML=list.length?`<table class="t"><thead><tr><th>학생</th><th class="n">${isNow?'이번 주':'이 주'}</th><th class="n">${+base.slice(5,7)}월</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.s.name)}</td><td class="n">${rateTxt(r.w)}</td><td class="n">${rateTxt(r.m)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="box-shadow:none;border:0">아직 지난 수업이 없어요.</div>';
@@ -1986,6 +1998,8 @@ const LST={new:'상담 중',trial:'체험 예정',tried:'체험 완료',hold:'�
 const LSRC=['네이버','블로그','카페','지인 소개','당근','기타'];
 var LREG=null;let lFilter='act',lMonth=null,LD=null;
 function leads(){return (S.cfg||[]).filter(c=>c.k==='lead')}
+/* 등록한 상담의 주당 수업 횟수: 연결된 학생의 지금 시간표 기준(나중에 주2회로 바꾸면 같이 바뀜) */
+function lWk(l){const s=l.st==='won'&&l.sid&&byId(l.sid);if(!s)return 0;return schedAt(s,s.end&&s.end<today()?s.end:today()).length}
 function leadById(id){return leads().find(l=>l.id===id)}
 /* 문의(또는 다시 진행)한 지 2개월 지나면 미등록으로 자동 분류 */
 function lOld(l){if(l.st==='won'||l.st==='lost')return false;const [y,m,d]=today().split('-').map(Number),c=new Date(y,m-3,d),cs=`${c.getFullYear()}-${String(c.getMonth()+1).padStart(2,'0')}-${String(c.getDate()).padStart(2,'0')}`;return (l.re||l.at||'9')<=cs}
@@ -2014,7 +2028,7 @@ function leadCard(l){const st=lst(l),auto=st!==l.st,nm=l.st==='won'&&l.sid&&byId
   else a=b('new','다시 진행');
   return `<div class="lcard st-${st}"><div class="lh"><b>${esc(nm)}</b><span class="tag ${LSTC[st]}">${LST[st]}</span>${auto?'<span class="tag">2개월 지나 자동 분류</span>':''}<span class="tag">${esc(whoTxt(l))}</span><span class="tag">${esc(l.subj)}</span><span class="tag">경험 ${esc(l.exp||'-')}</span>${lActive(l)?`<span class="lmsg"><span class="note">문의 답장</span>${b('im','문자')}${b('ic','복사')}</span>`:''}</div>
   <div class="ln">문의 ${fmt(l.at)}${l.way?` (${esc(l.way)})`:''} · <b>${esc(l.src==='기타'&&l.srcEtc?l.srcEtc:l.src||'-')}</b>${l.tel?' · '+esc(l.tel):' · 연락처 없음'}${l.want?`<br>희망: ${esc(l.want)}`:''}
-  ${l.td?`<br>체험: <b>${fmt(l.td)} ${l.tt?t12(l.tt):''}</b>`:''}${st==='won'&&l.inq&&l.inq!==nm?`<br>상담 때 이름: ${esc(l.inq)}`:''}${st==='won'&&l.won?`<br>등록: <b>${fmt(l.won)}</b>`:''}${l.next&&lActive(l)?`<br>다음 연락: <b${l.next<=td?' style="color:var(--red)"':''}>${fmt(l.next)}${l.next<=td?' · 연락할 날':''}</b>`:''}${l.memo?`<br>메모: ${esc(l.memo)}`:''}</div>
+  ${l.td?`<br>체험: <b>${fmt(l.td)} ${l.tt?t12(l.tt):''}</b>`:''}${st==='won'&&l.inq&&l.inq!==nm?`<br>상담 때 이름: ${esc(l.inq)}`:''}${st==='won'&&l.won?`<br>등록: <b>${fmt(l.won)}</b>${lWk(l)?` · 지금 <b>주${lWk(l)}회</b>`:''}`:''}${l.next&&lActive(l)?`<br>다음 연락: <b${l.next<=td?' style="color:var(--red)"':''}>${fmt(l.next)}${l.next<=td?' · 연락할 날':''}</b>`:''}${l.memo?`<br>메모: ${esc(l.memo)}`:''}</div>
   <div class="acts">${a}${b('edit','수정')}</div></div>`}
 function renderLead(){const td=today(),L=leads();
   document.querySelectorAll('#lFilt button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===lFilter));
@@ -2027,10 +2041,10 @@ function renderLead(){const td=today(),L=leads();
   $('#lList').innerHTML=list.length?list.map(leadCard).join(''):`<div class="empty">${L.length?'이 상태의 상담이 없어요.':'아직 상담 기록이 없어요. ‘+ 새 상담 등록’으로 문의 온 사람을 적어 두세요.'}</div>`;
   /* 통계: 문의일 기준 한 달 */
   const m=lMonth||td.slice(0,7),[y,mm]=m.split('-').map(Number);$('#lStT').textContent=`상담 통계 · ${y}년 ${mm}월`;
-  const ML=L.filter(l=>(l.at||'').startsWith(m)),nT=ML.filter(l=>l.td).length,nW=ML.filter(l=>l.st==='won').length,pc=(a,b)=>b?Math.round(a/b*100)+'%':'-';
-  $('#lStat').innerHTML=`<div>문의<b>${ML.length}명</b><small>이 달에 문의한 사람</small></div><div>체험<b>${nT}명</b><small>체험 수업을 잡은 사람</small></div><div>등록<b>${nW}명</b><small>문의 → 등록 ${pc(nW,ML.length)}</small></div><div>체험 → 등록<b>${pc(ML.filter(l=>l.td&&l.st==='won').length,nT)}</b><small>체험한 사람 중 등록</small></div>`;
-  const rows=LSRC.map(k=>{const a=ML.filter(l=>(l.src||'기타')===k);return {k,n:a.length,t:a.filter(l=>l.td).length,w:a.filter(l=>l.st==='won').length}});
-  $('#lSrc').innerHTML=`<table class="t"><thead><tr><th>유입 경로</th><th class="n">문의</th><th class="n">체험</th><th class="n">등록</th><th class="n">등록률</th></tr></thead><tbody>${rows.map(r=>`<tr${r.n?'':' style="color:var(--mute)"'}><td>${r.k}</td><td class="n">${r.n}명</td><td class="n">${r.t}명</td><td class="n">${r.w}명</td><td class="n">${pc(r.w,r.n)}</td></tr>`).join('')}</tbody><tfoot><tr><td>합계</td><td class="n">${ML.length}명</td><td class="n">${nT}명</td><td class="n">${nW}명</td><td class="n">${pc(nW,ML.length)}</td></tr></tfoot></table>`;
+  const ML=L.filter(l=>(l.at||'').startsWith(m)),nT=ML.filter(l=>l.td).length,nW=ML.filter(l=>l.st==='won').length,wW=ML.reduce((n,l)=>n+lWk(l),0),pc=(a,b)=>b?Math.round(a/b*100)+'%':'-';
+  $('#lStat').innerHTML=`<div>문의<b>${ML.length}명</b><small>이 달에 문의한 사람</small></div><div>체험<b>${nT}명</b><small>체험 수업을 잡은 사람</small></div><div>등록<b>${nW}명 <span class="lwk">(주${wW}회)</span></b><small>문의 → 등록 ${pc(nW,ML.length)} · 지금 시간표 기준 수업 횟수</small></div><div>체험 → 등록<b>${pc(ML.filter(l=>l.td&&l.st==='won').length,nT)}</b><small>체험한 사람 중 등록</small></div>`;
+  const rows=LSRC.map(k=>{const a=ML.filter(l=>(l.src||'기타')===k);return {k,n:a.length,t:a.filter(l=>l.td).length,w:a.filter(l=>l.st==='won').length,x:a.reduce((n,l)=>n+lWk(l),0)}});
+  $('#lSrc').innerHTML=`<table class="t"><thead><tr><th>유입 경로</th><th class="n">문의</th><th class="n">체험</th><th class="n">등록</th><th class="n">등록률</th></tr></thead><tbody>${rows.map(r=>`<tr${r.n?'':' style="color:var(--mute)"'}><td>${r.k}</td><td class="n">${r.n}명</td><td class="n">${r.t}명</td><td class="n">${r.w}명${r.x?` (${r.x}회)`:''}</td><td class="n">${pc(r.w,r.n)}</td></tr>`).join('')}</tbody><tfoot><tr><td>합계</td><td class="n">${ML.length}명</td><td class="n">${nT}명</td><td class="n">${nW}명${wW?` (${wW}회)`:''}</td><td class="n">${pc(nW,ML.length)}</td></tr></tfoot></table>`;
 }
 $('#ldSrc').innerHTML=LSRC.map(k=>`<option>${k}</option>`).join('');
 $('#ldSt').innerHTML=Object.entries(LST).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
