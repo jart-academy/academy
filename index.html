@@ -2037,7 +2037,8 @@ function renderLead(){const td=today(),L=leads();
     +(C.length?`<div class="alert soft"><h2>연락할 사람 ${C.length}명</h2><ul class="chkl2">${C.map(({l,why})=>`<li><span><b>${esc(l.name)}</b> — ${why}${l.tel?' · '+esc(l.tel):''}</span><span class="acts"><button class="dbtn" data-ld="edit|${l.id}">상담 카드</button></span></li>`).join('')}</ul></div>`:'');
   const ord={trial:0,tried:1,new:2,hold:3,won:4,lost:5};
   const list=L.filter(l=>lFilter==='all'||(lFilter==='act'?lActive(l):lst(l)===lFilter))
-    .sort((a,b)=>ord[lst(a)]-ord[lst(b)]||(lst(a)==='trial'?(a.td+a.tt).localeCompare(b.td+b.tt):b.at.localeCompare(a.at)));
+    .sort(lFilter==='all'?(a,b)=>(b.at||'').localeCompare(a.at||'')||String(b.id).localeCompare(String(a.id)) /* 전체: 상태 상관없이 문의 날짜 최신순 */
+      :(a,b)=>ord[lst(a)]-ord[lst(b)]||(lst(a)==='trial'?(a.td+a.tt).localeCompare(b.td+b.tt):b.at.localeCompare(a.at)));
   $('#lList').innerHTML=list.length?list.map(leadCard).join(''):`<div class="empty">${L.length?'이 상태의 상담이 없어요.':'아직 상담 기록이 없어요. ‘+ 새 상담 등록’으로 문의 온 사람을 적어 두세요.'}</div>`;
   /* 통계: 문의일 기준 한 달 */
   const m=lMonth||td.slice(0,7),[y,mm]=m.split('-').map(Number);$('#lStT').textContent=`상담 통계 · ${y}년 ${mm}월`;
