@@ -183,7 +183,8 @@ textarea{width:100%;min-height:120px;font-family:ui-monospace,monospace;font-siz
 .stl{display:grid;gap:12px}.stlist{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:4px 10px}.stlist .t{font-size:14px}.stlist .t td,.stlist .t th{padding:9px 6px;white-space:nowrap}.stlist .t td:first-child{font-weight:600}.stlist .t td,.stlist .t th{padding:9px 5px}.stlist .pl{color:var(--mute)}.stc{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px 22px}.stc>b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;margin:4px 0 2px}.stc small{color:var(--mute);font-size:14px}.stk{font-size:15px;color:var(--mute);font-weight:600}
 .stm{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#e5e8ef)}.stm div{display:flex;justify-content:space-between;font-size:15px}.stm .note{margin-left:6px}
 .stc.fin{background:var(--grad);color:#fff}.stc.fin .stk,.stc.fin small{color:rgb(255 255 255/.85)}
-.strate{display:flex;align-items:center;gap:8px;margin:18px 2px 0;font-size:14px;color:var(--mute)}.strate label{display:flex;align-items:center;gap:8px;margin:0}.strate input{width:4.5em;text-align:right}
+.sper{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:0 2px 12px;font-size:14px}.sper input{width:auto;min-width:9.5em}
+.strate{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 2px 0;font-size:14px;color:var(--mute)}.strate label{display:flex;align-items:center;gap:8px;margin:0}.strate input{width:4.5em;text-align:right}
 .revtop{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;margin-bottom:14px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:20px 22px}
 .big{font-size:clamp(34px,7vw,50px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em}
 .mnav{display:flex;gap:6px;align-items:center}.mnav b{font-size:18px;min-width:7.5em;text-align:center}
@@ -558,14 +559,15 @@ header h1{padding-right:56px}
 
   <section id="vSet" hidden>
     <div class="regbar" style="margin-bottom:6px"><h2 class="s" id="sTitle" style="margin:0;flex:1"></h2>
-      <div class="inav"><button class="dbtn" id="sPrev" aria-label="이전 달">◀</button><button class="dbtn" id="sNow">이번 달</button><button class="dbtn" id="sNext" aria-label="다음 달">▶</button></div></div>
+      <div class="inav"><button class="dbtn" id="sPrev" aria-label="이전 정산 기간">◀</button><button class="dbtn" id="sNow">이번 기간</button><button class="dbtn" id="sNext" aria-label="다음 정산 기간">▶</button></div></div>
+    <div class="sper"><span class="note">수업일 기준</span><input type="date" id="sA" aria-label="정산 시작일"><span>~</span><input type="date" id="sB" aria-label="정산 끝일"></div>
     <div class="stl">
       <div class="stc"><div class="stk">총 매출</div><b id="sRev">0원</b><div class="stm" id="sBy"></div></div>
       <div class="stc"><div class="stk">총 수익 <span class="note" id="sRateL">(총 매출의 60%)</span></div><b id="sInc">0원</b><small id="sIncN"></small></div>
       <div class="stc fin"><div class="stk">정산</div><b id="sFin">0원</b><small id="sFinN"></small></div>
     </div>
     <div class="note" id="sMsg" style="margin:8px 2px 0"></div>
-    <div class="strate"><label>수익 비율<input id="sRate" inputmode="numeric" maxlength="3" autocomplete="off"></label><span>%</span><button class="dbtn" id="sSave">저장</button></div>
+    <div class="strate"><label>수익 비율<input id="sRate" inputmode="numeric" maxlength="3" autocomplete="off"></label><span>%</span><label>정산 시작 매달<input id="sSd" inputmode="numeric" maxlength="2" autocomplete="off"></label><span>일</span><button class="dbtn" id="sSave">저장</button></div>
     <h2 class="s" id="sListT" style="margin-top:22px">결제 내역</h2>
     <div class="scroll stlist" id="sList"></div>
   </section>
@@ -1281,31 +1283,42 @@ const shiftM=n=>{const [y,m]=rMonth.split('-').map(Number);const d=new Date(y,m-
 $('#mPrev').onclick=()=>shiftM(-1);$('#mNext').onclick=()=>shiftM(1);
 
 /* ===== 정산 (수익 탭이 보이는 계정에서만) : 총 매출 → 총 수익(비율) → 정산 = 총 수익 − 현금 매출 ===== */
-let sMonth=null;
-const setRate=()=>{const c=(S.cfg||[]).find(c=>c.id==='settle');return c&&+c.rate>0?+c.rate:60};
-function renderSet(){const m=sMonth||today().slice(0,7),[y,mm]=m.split('-').map(Number);$('#sTitle').textContent=`정산 · ${y}년 ${mm}월`;
-  const rows=[];S.students.forEach(s=>s.log.forEach(l=>{if(l.t==='p'&&l.d.startsWith(m))rows.push(l)}));
+/* 정산 기간: 수업일 기준 매달 N일 ~ 다음 달 N-1일 (기본 6일). 결제분의 첫 수업일이 기간 안이면 그 결제 금액 전체를 넣음. 날짜 칸에서 직접 바꿀 수도 있음 */
+let sOff=0,sMan=null;
+const setCfg=()=>(S.cfg||[]).find(c=>c.id==='settle')||{};
+const setRate=()=>{const c=setCfg();return +c.rate>0?+c.rate:60};
+const setSd=()=>{const n=+setCfg().sd;return n>=1&&n<=28?n:6};
+function setPer(off){const sd=setSd(),[y,m,d]=today().split('-').map(Number);const st=new Date(y,m-1-(d<sd?1:0)+off,sd),en=new Date(st.getFullYear(),st.getMonth()+1,sd-1);
+  const f=x=>`${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}`;return {a:f(st),b:f(en)}}
+function renderSet(){const P=sMan||setPer(sOff),{a,b}=P,cur=!sMan&&!sOff;
+  $('#sTitle').textContent=`정산 · ${fmt(a).split('(')[0]} ~ ${fmt(b).split('(')[0]}${cur?' (이번 기간)':''}`;
+  if(document.activeElement!==$('#sA'))$('#sA').value=a;if(document.activeElement!==$('#sB'))$('#sB').value=b;
+  const L=[],nof=[];S.students.forEach(s=>{const ps=s.log.filter(l=>l.t==='p');ps.forEach((l,i)=>{const f=payFirst(s,ps,i);if(f&&f.d>=a&&f.d<=b)L.push({s,l,f});else if(!f&&l.d>=a&&l.d<=b)nof.push(l)})});
+  const rows=L.map(x=>x.l);
   const ORD=['카드','결제선생','김포페이','현금'],by=ORD.map(k=>{const r=rows.filter(l=>l.m===k);return {k,v:r.reduce((a,l)=>a+(+l.a||0),0),c:r.length}});
   const rev=by.reduce((a,b)=>a+b.v,0),rate=setRate(),inc=Math.round(rev*rate/100),cash=by[3].v,fin=inc-cash;
   $('#sRev').textContent=won(rev);
   $('#sBy').innerHTML=by.map(b=>`<div><span>${b.k}<span class="note">${b.c}건</span></span><b>${won(b.v)}</b></div>`).join('');
   $('#sRateL').textContent=`(총 매출의 ${rate}%)`;$('#sInc').textContent=won(inc);$('#sIncN').textContent=`${won(rev)} × ${rate}%`;
   $('#sFin').textContent=(fin<0?'−':'')+won(Math.abs(fin));$('#sFinN').textContent=`총 수익 ${won(inc)} − 현금 매출 ${won(cash)}`;
-  const odd=rows.filter(l=>!ORD.includes(l.m)||l.a==null).length;$('#sMsg').textContent=odd?`결제 방법이나 금액이 기록되지 않은 결제 ${odd}건은 빠져 있어요.`:'';
-  const sd=d=>fmt(d).split('(')[0];const L=[];S.students.forEach(s=>{const ps=s.log.filter(l=>l.t==='p');ps.forEach((l,i)=>{if(l.d.startsWith(m))L.push({s,l,f:payFirst(s,ps,i)})})});
-  L.sort((a,b)=>a.l.d.localeCompare(b.l.d)||a.s.name.localeCompare(b.s.name,'ko'));
-  $('#sListT').textContent=`결제 내역 ${L.length}건`;
-  $('#sList').innerHTML=L.length?`<table class="t"><thead><tr><th>이름</th><th>결제일</th><th>방법</th><th class="n">금액</th><th>첫 수업일</th></tr></thead><tbody>${L.map(({s,l,f})=>`<tr><td>${esc(s.name)}</td><td>${sd(l.d)}</td><td>${esc(l.m||'미기록')}</td><td class="n">${l.a!=null?won(l.a):'-'}</td><td>${f?(f.plan?`<span class="pl">${sd(f.d)} 예정</span>`:sd(f.d)):'-'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">이 달에는 결제 기록이 없어요.</div>';
-  if(document.activeElement!==$('#sRate'))$('#sRate').value=rate}
+  const odd=rows.filter(l=>!ORD.includes(l.m)||l.a==null).length;
+  $('#sMsg').textContent=[odd?`결제 방법이나 금액이 기록되지 않은 결제 ${odd}건은 빠져 있어요.`:'',nof.length?`첫 수업일을 알 수 없는 결제 ${nof.length}건(결제일이 이 기간)은 빠져 있어요.`:''].filter(Boolean).join(' ');
+  const sd=d=>fmt(d).split('(')[0];
+  L.sort((x,y)=>x.f.d.localeCompare(y.f.d)||x.l.d.localeCompare(y.l.d)||x.s.name.localeCompare(y.s.name,'ko'));
+  $('#sListT').textContent=`결제 내역 ${L.length}건 (첫 수업일 순)`;
+  $('#sList').innerHTML=L.length?`<table class="t"><thead><tr><th>이름</th><th>결제일</th><th>방법</th><th class="n">금액</th><th>첫 수업일</th></tr></thead><tbody>${L.map(({s,l,f})=>`<tr><td>${esc(s.name)}</td><td>${sd(l.d)}</td><td>${esc(l.m||'미기록')}</td><td class="n">${l.a!=null?won(l.a):'-'}</td><td>${f?(f.plan?`<span class="pl">${sd(f.d)} 예정</span>`:sd(f.d)):'-'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">이 기간에 첫 수업이 있는 결제가 없어요.</div>';
+  if(document.activeElement!==$('#sRate'))$('#sRate').value=rate;if(document.activeElement!==$('#sSd'))$('#sSd').value=setSd()}
 /* 결제분 첫 수업일: 이 결제로 시작한 회차의 첫 수업 (다음 결제가 마감한 회차의 첫날, 마지막 결제면 지금 회차의 첫날). 아직 수업 전이면 다음 정규 수업일(예정) */
 function payFirst(s,ps,i){const p=ps[i],nx=ps[i+1];
   if(nx){if(nx.cyc&&nx.cyc.length)return {d:nx.cyc[0]}}else if(s.cur.length)return {d:s.cur[0]};
   const a=s.log.filter(l=>l.t==='a'&&l.d>=p.d&&(!nx||l.d<nx.d)).map(l=>l.d).sort()[0];if(a)return {d:a};
   if(nx)return null;let d=p.d>today()?p.d:today();for(let k=0;k<35;k++,d=addDays(d,1)){const w=parse(d).getDay();if(active(s,d)&&schedAt(s,d).some(x=>x.w===w))return {d,plan:true}}return null}
-const shiftS=n=>{const [y,m]=(sMonth||today().slice(0,7)).split('-').map(Number);const d=new Date(y,m-1+n,1);sMonth=d.getFullYear()+'-'+pad(d.getMonth()+1);renderSet()};
-$('#sPrev').onclick=()=>shiftS(-1);$('#sNext').onclick=()=>shiftS(1);$('#sNow').onclick=()=>{sMonth=null;renderSet()};
-$('#sSave').onclick=()=>{const r=+$('#sRate').value;if(!(r>0&&r<=100)){ask('비율 확인','수익 비율은 1~100 사이 숫자로 넣어 주세요.',null);return}
-  if(change(()=>{S.cfg=S.cfg.filter(c=>c.id!=='settle');S.cfg.push({id:'settle',rate:r})}))$('#st').textContent=`정산 수익 비율을 ${r}%로 저장했어요 · `+$('#st').textContent};
+const shiftS=n=>{if(sMan){const sh=d=>{const [y,m,dd]=d.split('-').map(Number),x=new Date(y,m-1+n,1),last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();return `${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(Math.min(dd,last))}`};sMan={a:sh(sMan.a),b:sh(sMan.b)}}else sOff+=n;renderSet()};
+$('#sPrev').onclick=()=>shiftS(-1);$('#sNext').onclick=()=>shiftS(1);$('#sNow').onclick=()=>{sOff=0;sMan=null;renderSet()};
+['#sA','#sB'].forEach(k=>$(k).onchange=()=>{let a=$('#sA').value,b=$('#sB').value;if(!a||!b)return;if(a>b)[a,b]=[b,a];sMan={a,b};renderSet()});
+$('#sSave').onclick=()=>{const r=+$('#sRate').value,d=+$('#sSd').value;if(!(r>0&&r<=100)){ask('비율 확인','수익 비율은 1~100 사이 숫자로 넣어 주세요.',null);return}
+  if(!(d>=1&&d<=28)){ask('시작일 확인','정산 시작일은 1~28 사이 숫자로 넣어 주세요.',null);return}
+  if(change(()=>{S.cfg=S.cfg.filter(c=>c.id!=='settle');S.cfg.push({id:'settle',rate:r,sd:d})})){sMan=null;sOff=0;$('#st').textContent=`정산 수익 비율 ${r}% · 매달 ${d}일 시작으로 저장했어요 · `+$('#st').textContent;renderSet()}};
 
 /* 결제 완료 */
 let payS=null,payM=null;
