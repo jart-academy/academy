@@ -573,6 +573,7 @@ header h1{padding-right:56px}
     <div class="note" id="sMsg" style="margin:8px 2px 0"></div>
     <div class="strate"><label>수익 비율<input id="sRate" inputmode="numeric" maxlength="3" autocomplete="off"></label><span>%</span><label>정산 시작 매달<input id="sSd" inputmode="numeric" maxlength="2" autocomplete="off"></label><span>일</span><button class="dbtn" id="sSave">저장</button></div>
     <h2 class="s" id="sListT" style="margin-top:22px">결제 내역</h2>
+    <input id="sQ" type="text" placeholder="이 기간 결제 내역에서 이름 · 초성 검색 (예: ㄴㅇㅇ)" autocomplete="off" style="margin:0 0 10px">
     <div class="scroll stlist" id="sList"></div>
   </section>
 
@@ -1315,8 +1316,12 @@ function renderSet(){const P=sMan||setPer(sOff),{a,b}=P,cur=!sMan&&!sOff;
   const sd=d=>fmt(d).split('(')[0];
   L.sort((x,y)=>x.f.d.localeCompare(y.f.d)||x.l.d.localeCompare(y.l.d)||x.s.name.localeCompare(y.s.name,'ko'));
   $('#sListT').innerHTML=`결제 내역 ${L.length}건 (첫 수업일 순) <span class="note" style="font-weight:400">· 줄을 누르면 결제 수정</span>`;
+  /* 이름 검색: 이 기간 결제 내역만 거름 (위 합계 카드는 그대로) */
+  const q=($('#sQ').value||'').trim().replace(/\s/g,''),nAll=L.length;
+  if(q){const M=L.filter(x=>nameHit(x.s.name,q));L.splice(0,L.length,...M);
+    $('#sListT').innerHTML=`결제 내역 · ‘${esc(q)}’ ${M.length}건 <span class="note" style="font-weight:400">· 합계 ${won(M.reduce((a,x)=>a+(x.a||0),0))} · 이 기간 전체 ${nAll}건 중</span>`}
   $('#sList').innerHTML=L.length?`<table class="t"><thead><tr><th>이름</th><th>결제일</th><th>방법</th><th class="n">금액</th><th>첫 수업일</th></tr></thead><tbody>${[...SG,null].map(g=>{const G=L.filter(x=>g?g.includes(x.l.m):!ORD.includes(x.l.m));if(!G.length)return '';
-    return `<tr class="sgh"><td colspan="5">${g?g.join(' · '):'방법 미기록'} <span class="note">${G.length}건 · ${won(G.reduce((a,x)=>a+(x.a||0),0))}</span></td></tr>`+G.map(({s,l,f,a:am,j,n})=>`<tr class="pek" data-pe="${s.id}|${s.log.indexOf(l)}" title="눌러서 결제 수정"><td>${esc(s.name)}</td><td>${sd(l.d)}</td><td>${esc(l.m||'미기록')}</td><td class="n">${l.a!=null?won(am):'-'}${n?`<small class="shr">${j+1}/3 · ${j*n/3+1}~${(j+1)*n/3}회차<br>총 ${won(+l.a)}</small>`:''}</td><td>${f?(f.plan?`<span class="pl">${sd(f.d)} 예정</span>`:sd(f.d)):'-'}</td></tr>`).join('')}).join('')}</tbody></table>`:'<div class="empty">이 기간에 첫 수업이 있는 결제가 없어요.</div>';
+    return `<tr class="sgh"><td colspan="5">${g?g.join(' · '):'방법 미기록'} <span class="note">${G.length}건 · ${won(G.reduce((a,x)=>a+(x.a||0),0))}</span></td></tr>`+G.map(({s,l,f,a:am,j,n})=>`<tr class="pek" data-pe="${s.id}|${s.log.indexOf(l)}" title="눌러서 결제 수정"><td>${esc(s.name)}</td><td>${sd(l.d)}</td><td>${esc(l.m||'미기록')}</td><td class="n">${l.a!=null?won(am):'-'}${n?`<small class="shr">${j+1}/3 · ${j*n/3+1}~${(j+1)*n/3}회차<br>총 ${won(+l.a)}</small>`:''}</td><td>${f?(f.plan?`<span class="pl">${sd(f.d)} 예정</span>`:sd(f.d)):'-'}</td></tr>`).join('')}).join('')}</tbody></table>`:(q?`<div class="empty">이 기간에 ‘${esc(q)}’ 이름의 결제가 없어요.</div>`:'<div class="empty">이 기간에 첫 수업이 있는 결제가 없어요.</div>');
   if(document.activeElement!==$('#sRate'))$('#sRate').value=rate;if(document.activeElement!==$('#sSd'))$('#sSd').value=setSd()}
 /* 정산 몫: 12·24회 결제는 [1/3, 1/3, 1/3]을 각 묶음 첫 회차의 출석일(아직이면 시간표 예정일)에, 그 밖은 [전체]를 첫 수업일에 */
 function paySplit(s,ps,i){const p=ps[i],nx=ps[i+1],last=!nx,f0=payFirst(s,ps,i);
@@ -1334,7 +1339,7 @@ function payFirst(s,ps,i){const p=ps[i],nx=ps[i+1];
   const a=s.log.filter(l=>l.t==='a'&&l.d>=p.d&&(!nx||l.d<nx.d)).map(l=>l.d).sort()[0];if(a)return {d:a};
   if(nx)return null;let d=p.d>today()?p.d:today();for(let k=0;k<35;k++,d=addDays(d,1)){const w=parse(d).getDay();if(active(s,d)&&schedAt(s,d).some(x=>x.w===w))return {d,plan:true}}return null}
 const shiftS=n=>{if(sMan){const sh=d=>{const [y,m,dd]=d.split('-').map(Number),x=new Date(y,m-1+n,1),last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();return `${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(Math.min(dd,last))}`};sMan={a:sh(sMan.a),b:sh(sMan.b)}}else sOff+=n;renderSet()};
-$('#sPrev').onclick=()=>shiftS(-1);$('#sNext').onclick=()=>shiftS(1);$('#sNow').onclick=()=>{sOff=0;sMan=null;renderSet()};
+$('#sQ').oninput=renderSet;$('#sPrev').onclick=()=>shiftS(-1);$('#sNext').onclick=()=>shiftS(1);$('#sNow').onclick=()=>{sOff=0;sMan=null;renderSet()};
 ['#sA','#sB'].forEach(k=>$(k).onchange=()=>{let a=$('#sA').value,b=$('#sB').value;if(!a||!b)return;if(a>b)[a,b]=[b,a];sMan={a,b};renderSet()});
 $('#sSave').onclick=()=>{const r=+$('#sRate').value,d=+$('#sSd').value;if(!(r>0&&r<=100)){ask('비율 확인','수익 비율은 1~100 사이 숫자로 넣어 주세요.',null);return}
   if(!(d>=1&&d<=28)){ask('시작일 확인','정산 시작일은 1~28 사이 숫자로 넣어 주세요.',null);return}
@@ -2020,7 +2025,7 @@ $('#wXls').onclick=()=>{const day=$('#day').value||today(),dates=weekDates(day);
 $('#rXls').onclick=()=>revXls(false);$('#rXlsAll').onclick=()=>revXls(true);
 
 /* 이름 검색창: 마우스를 올리거나 누르면 오른쪽 끝에 X → 한 번에 지우기 */
-['#q','#gQ','#tq'].forEach(k=>{const i=$(k);if(!i)return;const w=document.createElement('span');w.className='clrw';i.before(w);w.append(i);
+['#q','#gQ','#tq','#sQ'].forEach(k=>{const i=$(k);if(!i)return;const w=document.createElement('span');w.className='clrw';i.before(w);w.append(i);
   const x=document.createElement('button');x.type='button';x.className='clrx';x.textContent='✕';x.setAttribute('aria-label','검색어 지우기');x.title='지우기';w.append(x);
   const upd=()=>x.classList.toggle('on',!!i.value);i.addEventListener('input',upd);
   x.addEventListener('mousedown',e=>e.preventDefault());
