@@ -182,6 +182,7 @@ textarea{width:100%;min-height:120px;font-family:ui-monospace,monospace;font-siz
 /* 매출 */
 .stl{display:grid;gap:12px}.stlist{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:4px 10px}.stlist .t{font-size:14px}.stlist .t td,.stlist .t th{padding:9px 6px;white-space:nowrap}.stlist .t td:first-child{font-weight:600}.stlist .t td,.stlist .t th{padding:9px 5px}.stlist .pl{color:var(--mute)}.stc{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px 22px}.stc>b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;margin:4px 0 2px}.stc small{color:var(--mute);font-size:14px}.stk{font-size:15px;color:var(--mute);font-weight:600}
 .stm .sgt{font-weight:700}.stm .sgt+.sgt,.stm .sgs+.sgt{margin-top:4px}.stm .sgs{font-size:13px;color:var(--mute);padding-left:12px}
+td small.shr{display:block;font-size:11px;color:var(--mute);font-weight:400;line-height:1.35}
 tr.sgh td{background:var(--soft,#f1f4fb);font-weight:700;padding-top:10px}tr.sgh .note{font-weight:400;margin-left:4px}
 .stm{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#e5e8ef)}.stm div{display:flex;justify-content:space-between;font-size:15px}.stm .note{margin-left:6px}
 .stc.fin{background:var(--grad);color:#fff}.stc.fin .stk,.stc.fin small{color:rgb(255 255 255/.85)}
@@ -1296,9 +1297,11 @@ function setPer(off){const sd=setSd(),[y,m,d]=today().split('-').map(Number);con
 function renderSet(){const P=sMan||setPer(sOff),{a,b}=P,cur=!sMan&&!sOff;
   $('#sTitle').textContent=`정산 · ${fmt(a).split('(')[0]} ~ ${fmt(b).split('(')[0]}${cur?' (이번 기간)':''}`;
   if(document.activeElement!==$('#sA'))$('#sA').value=a;if(document.activeElement!==$('#sB'))$('#sB').value=b;
-  const L=[],nof=[];S.students.forEach(s=>{const ps=s.log.filter(l=>l.t==='p');ps.forEach((l,i)=>{const f=payFirst(s,ps,i);if(f&&f.d>=a&&f.d<=b)L.push({s,l,f});else if(!f&&l.d>=a&&l.d<=b)nof.push(l)})});
-  const rows=L.map(x=>x.l);
-  const ORD=['카드','결제선생','김포페이','현금'],by=ORD.map(k=>{const r=rows.filter(l=>l.m===k);return {k,v:r.reduce((a,l)=>a+(+l.a||0),0),c:r.length}});
+  /* 12회·24회(3개월 선결제)는 3등분: 1·5·9회차(24회는 1·9·17회차) 출석일이 들어간 기간에 1/3씩 */
+  const L=[],nof=[];S.students.forEach(s=>{const ps=s.log.filter(l=>l.t==='p');ps.forEach((l,i)=>{const sp=paySplit(s,ps,i);
+    if(!sp){if(l.d>=a&&l.d<=b)nof.push(l);return}sp.forEach(x=>{if(x.f&&x.f.d>=a&&x.f.d<=b)L.push({s,l,...x})})})});
+  const rows=[...new Set(L.map(x=>x.l))];
+  const ORD=['카드','결제선생','김포페이','현금'],by=ORD.map(k=>{const r=L.filter(x=>x.l.m===k);return {k,v:r.reduce((a,x)=>a+(x.a||0),0),c:r.length}});
   const rev=by.reduce((a,b)=>a+b.v,0),rate=setRate(),inc=Math.round(rev*rate/100),cash=by[3].v,fin=inc-cash;
   $('#sRev').textContent=won(rev);
   /* 묶음: 카드·결제선생 / 김포페이 / 현금 */
@@ -1313,8 +1316,18 @@ function renderSet(){const P=sMan||setPer(sOff),{a,b}=P,cur=!sMan&&!sOff;
   L.sort((x,y)=>x.f.d.localeCompare(y.f.d)||x.l.d.localeCompare(y.l.d)||x.s.name.localeCompare(y.s.name,'ko'));
   $('#sListT').innerHTML=`결제 내역 ${L.length}건 (첫 수업일 순) <span class="note" style="font-weight:400">· 줄을 누르면 결제 수정</span>`;
   $('#sList').innerHTML=L.length?`<table class="t"><thead><tr><th>이름</th><th>결제일</th><th>방법</th><th class="n">금액</th><th>첫 수업일</th></tr></thead><tbody>${[...SG,null].map(g=>{const G=L.filter(x=>g?g.includes(x.l.m):!ORD.includes(x.l.m));if(!G.length)return '';
-    return `<tr class="sgh"><td colspan="5">${g?g.join(' · '):'방법 미기록'} <span class="note">${G.length}건 · ${won(G.reduce((a,x)=>a+(+x.l.a||0),0))}</span></td></tr>`+G.map(({s,l,f})=>`<tr class="pek" data-pe="${s.id}|${s.log.indexOf(l)}" title="눌러서 결제 수정"><td>${esc(s.name)}</td><td>${sd(l.d)}</td><td>${esc(l.m||'미기록')}</td><td class="n">${l.a!=null?won(l.a):'-'}</td><td>${f?(f.plan?`<span class="pl">${sd(f.d)} 예정</span>`:sd(f.d)):'-'}</td></tr>`).join('')}).join('')}</tbody></table>`:'<div class="empty">이 기간에 첫 수업이 있는 결제가 없어요.</div>';
+    return `<tr class="sgh"><td colspan="5">${g?g.join(' · '):'방법 미기록'} <span class="note">${G.length}건 · ${won(G.reduce((a,x)=>a+(x.a||0),0))}</span></td></tr>`+G.map(({s,l,f,a:am,j,n})=>`<tr class="pek" data-pe="${s.id}|${s.log.indexOf(l)}" title="눌러서 결제 수정"><td>${esc(s.name)}</td><td>${sd(l.d)}</td><td>${esc(l.m||'미기록')}</td><td class="n">${l.a!=null?won(am):'-'}${n?`<small class="shr">${j+1}/3 · ${j*n/3+1}~${(j+1)*n/3}회차<br>총 ${won(+l.a)}</small>`:''}</td><td>${f?(f.plan?`<span class="pl">${sd(f.d)} 예정</span>`:sd(f.d)):'-'}</td></tr>`).join('')}).join('')}</tbody></table>`:'<div class="empty">이 기간에 첫 수업이 있는 결제가 없어요.</div>';
   if(document.activeElement!==$('#sRate'))$('#sRate').value=rate;if(document.activeElement!==$('#sSd'))$('#sSd').value=setSd()}
+/* 정산 몫: 12·24회 결제는 [1/3, 1/3, 1/3]을 각 묶음 첫 회차의 출석일(아직이면 시간표 예정일)에, 그 밖은 [전체]를 첫 수업일에 */
+function paySplit(s,ps,i){const p=ps[i],nx=ps[i+1],last=!nx,f0=payFirst(s,ps,i);
+  const n=last&&[12,24].includes(+s.plan)?+s.plan:+(planFor(+p.a)||0);
+  if(n!==12&&n!==24)return f0?[{f:f0,a:+p.a||0}]:null;
+  let A=(nx?(nx.cyc||[]):s.cur).slice().sort();
+  if(!A.length)A=s.log.filter(l=>l.t==='a'&&l.d>=p.d&&(!nx||l.d<nx.d)).map(l=>l.d).sort();
+  const fut=k=>{if(!last)return A.length?{d:A[A.length-1]}:f0;let d=A.length?addDays(A[A.length-1],1):p.d;if(d<today())d=today();let c=0;
+    for(let z=0;z<400;z++,d=addDays(d,1)){const w=parse(d).getDay();if(!active(s,d))continue;const m=schedAt(s,d).filter(x=>x.w===w).length;if(m&&(c+=m)>k)return {d,plan:true}}return null};
+  const tot=+p.a||0,bs=Math.floor(tot/3),am=[tot-2*bs,bs,bs],B=n/3;
+  return [0,1,2].map(j=>{const ix=j*B;const f=j===0&&!A.length?f0:A[ix]?{d:A[ix]}:fut(ix-A.length);return {f,a:am[j],j,n}})}
 /* 결제분 첫 수업일: 이 결제로 시작한 회차의 첫 수업 (다음 결제가 마감한 회차의 첫날, 마지막 결제면 지금 회차의 첫날). 아직 수업 전이면 다음 정규 수업일(예정) */
 function payFirst(s,ps,i){const p=ps[i],nx=ps[i+1];
   if(nx){if(nx.cyc&&nx.cyc.length)return {d:nx.cyc[0]}}else if(s.cur.length)return {d:s.cur[0]};
