@@ -181,6 +181,8 @@ textarea{width:100%;min-height:120px;font-family:ui-monospace,monospace;font-siz
 .err{color:var(--red);font-size:14px;min-height:1.4em;margin-top:6px}
 /* 매출 */
 .stl{display:grid;gap:12px}.stlist{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:4px 10px}.stlist .t{font-size:14px}.stlist .t td,.stlist .t th{padding:9px 6px;white-space:nowrap}.stlist .t td:first-child{font-weight:600}.stlist .t td,.stlist .t th{padding:9px 5px}.stlist .pl{color:var(--mute)}.stc{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px 22px}.stc>b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;margin:4px 0 2px}.stc small{color:var(--mute);font-size:14px}.stk{font-size:15px;color:var(--mute);font-weight:600}
+.stm .sgt{font-weight:700}.stm .sgt+.sgt,.stm .sgs+.sgt{margin-top:4px}.stm .sgs{font-size:13px;color:var(--mute);padding-left:12px}
+tr.sgh td{background:var(--soft,#f1f4fb);font-weight:700;padding-top:10px}tr.sgh .note{font-weight:400;margin-left:4px}
 .stm{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#e5e8ef)}.stm div{display:flex;justify-content:space-between;font-size:15px}.stm .note{margin-left:6px}
 .stc.fin{background:var(--grad);color:#fff}.stc.fin .stk,.stc.fin small{color:rgb(255 255 255/.85)}
 .sper{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:0 2px 12px;font-size:14px}.sper input{width:auto;min-width:9.5em}
@@ -1299,7 +1301,10 @@ function renderSet(){const P=sMan||setPer(sOff),{a,b}=P,cur=!sMan&&!sOff;
   const ORD=['카드','결제선생','김포페이','현금'],by=ORD.map(k=>{const r=rows.filter(l=>l.m===k);return {k,v:r.reduce((a,l)=>a+(+l.a||0),0),c:r.length}});
   const rev=by.reduce((a,b)=>a+b.v,0),rate=setRate(),inc=Math.round(rev*rate/100),cash=by[3].v,fin=inc-cash;
   $('#sRev').textContent=won(rev);
-  $('#sBy').innerHTML=by.map(b=>`<div><span>${b.k}<span class="note">${b.c}건</span></span><b>${won(b.v)}</b></div>`).join('');
+  /* 묶음: 카드·결제선생 / 김포페이 / 현금 */
+  const SG=[['카드','결제선생'],['김포페이'],['현금']],bk=k=>by.find(b=>b.k===k);
+  $('#sBy').innerHTML=SG.map(g=>{const v=g.reduce((a,k)=>a+bk(k).v,0),c=g.reduce((a,k)=>a+bk(k).c,0);
+    return `<div class="sgt"><span>${g.join(' · ')}<span class="note">${c}건</span></span><b>${won(v)}</b></div>`+(g.length>1?g.map(k=>`<div class="sgs"><span>${k}<span class="note">${bk(k).c}건</span></span><span>${won(bk(k).v)}</span></div>`).join(''):'')}).join('');
   $('#sRateL').textContent=`(총 매출의 ${rate}%)`;$('#sInc').textContent=won(inc);$('#sIncN').textContent=`${won(rev)} × ${rate}%`;
   $('#sFin').textContent=(fin<0?'−':'')+won(Math.abs(fin));$('#sFinN').textContent=`총 수익 ${won(inc)} − 현금 매출 ${won(cash)}`;
   const odd=rows.filter(l=>!ORD.includes(l.m)||l.a==null).length;
@@ -1307,7 +1312,8 @@ function renderSet(){const P=sMan||setPer(sOff),{a,b}=P,cur=!sMan&&!sOff;
   const sd=d=>fmt(d).split('(')[0];
   L.sort((x,y)=>x.f.d.localeCompare(y.f.d)||x.l.d.localeCompare(y.l.d)||x.s.name.localeCompare(y.s.name,'ko'));
   $('#sListT').innerHTML=`결제 내역 ${L.length}건 (첫 수업일 순) <span class="note" style="font-weight:400">· 줄을 누르면 결제 수정</span>`;
-  $('#sList').innerHTML=L.length?`<table class="t"><thead><tr><th>이름</th><th>결제일</th><th>방법</th><th class="n">금액</th><th>첫 수업일</th></tr></thead><tbody>${L.map(({s,l,f})=>`<tr class="pek" data-pe="${s.id}|${s.log.indexOf(l)}" title="눌러서 결제 수정"><td>${esc(s.name)}</td><td>${sd(l.d)}</td><td>${esc(l.m||'미기록')}</td><td class="n">${l.a!=null?won(l.a):'-'}</td><td>${f?(f.plan?`<span class="pl">${sd(f.d)} 예정</span>`:sd(f.d)):'-'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">이 기간에 첫 수업이 있는 결제가 없어요.</div>';
+  $('#sList').innerHTML=L.length?`<table class="t"><thead><tr><th>이름</th><th>결제일</th><th>방법</th><th class="n">금액</th><th>첫 수업일</th></tr></thead><tbody>${[...SG,null].map(g=>{const G=L.filter(x=>g?g.includes(x.l.m):!ORD.includes(x.l.m));if(!G.length)return '';
+    return `<tr class="sgh"><td colspan="5">${g?g.join(' · '):'방법 미기록'} <span class="note">${G.length}건 · ${won(G.reduce((a,x)=>a+(+x.l.a||0),0))}</span></td></tr>`+G.map(({s,l,f})=>`<tr class="pek" data-pe="${s.id}|${s.log.indexOf(l)}" title="눌러서 결제 수정"><td>${esc(s.name)}</td><td>${sd(l.d)}</td><td>${esc(l.m||'미기록')}</td><td class="n">${l.a!=null?won(l.a):'-'}</td><td>${f?(f.plan?`<span class="pl">${sd(f.d)} 예정</span>`:sd(f.d)):'-'}</td></tr>`).join('')}).join('')}</tbody></table>`:'<div class="empty">이 기간에 첫 수업이 있는 결제가 없어요.</div>';
   if(document.activeElement!==$('#sRate'))$('#sRate').value=rate;if(document.activeElement!==$('#sSd'))$('#sSd').value=setSd()}
 /* 결제분 첫 수업일: 이 결제로 시작한 회차의 첫 수업 (다음 결제가 마감한 회차의 첫날, 마지막 결제면 지금 회차의 첫날). 아직 수업 전이면 다음 정규 수업일(예정) */
 function payFirst(s,ps,i){const p=ps[i],nx=ps[i+1];
