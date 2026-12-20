@@ -184,6 +184,7 @@ textarea{width:100%;min-height:120px;font-family:ui-monospace,monospace;font-siz
 .stm{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#e5e8ef)}.stm div{display:flex;justify-content:space-between;font-size:15px}.stm .note{margin-left:6px}
 .stc.fin{background:var(--grad);color:#fff}.stc.fin .stk,.stc.fin small{color:rgb(255 255 255/.85)}
 .sper{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:0 2px 12px;font-size:14px}.sper input{width:auto;min-width:9.5em}
+.pbt{white-space:nowrap}.pbt button+button{margin-left:6px}tr.pek{cursor:pointer}tr.pek:hover td{background:var(--soft,#f3f6ff)}
 .strate{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 2px 0;font-size:14px;color:var(--mute)}.strate label{display:flex;align-items:center;gap:8px;margin:0}.strate input{width:4.5em;text-align:right}
 .revtop{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;margin-bottom:14px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:20px 22px}
 .big{font-size:clamp(34px,7vw,50px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em}
@@ -1101,7 +1102,7 @@ function histHtml(s){
   ${ms.length?`<div class="months">${ms.map(m=>`<div class="mo"><b>${m.slice(0,4)}년 ${+m.slice(5)}월 ${byM[m].length}회</b><span>${byM[m].map(l=>{const d=l.d,x=parse(d),two=attN(s,d)>1;return `<button class="dbtn" data-att="${s.id}|${d}|${l.h||''}" title="${fmt(d)} 출석 수정">${x.getDate()}일(${WD[x.getDay()]})${two&&attH(s,l)?' '+t12(attH(s,l)):''}</button>`}).join('')}</span></div>`).join('')}</div>`:'<div>출석 기록 없음</div>'}
   ${s.abs.length?`<h4>결석·일정 변경 ${s.abs.length}회</h4><div>${s.abs.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,12).map(a=>`${fmt(a.d)}${a.t?' '+t12(a.t):''} ${esc(absTxt(a))}`).join(' · ')}</div>`:''}
   <h4>결제 이력 ${pays.length}회${sum?' · 합계 '+won(sum):''}</h4>
-  ${pays.length?`<div class="scroll"><table class="t"><thead><tr><th>결제일</th><th>방법</th><th class="n">금액</th><th></th></tr></thead><tbody>${pays.slice().reverse().map(p=>`<tr><td>${fmt(p.d)} ${p.d.slice(0,4)}</td><td>${esc(p.m||'미기록')}</td><td class="n">${p.a!=null?won(p.a):'-'}</td><td class="n">${p===last?`<button class="sm" data-a="unpay" data-id="${s.id}">결제 취소</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div>결제 기록 없음</div>'}`;
+  ${pays.length?`<div class="scroll"><table class="t"><thead><tr><th>결제일</th><th>방법</th><th class="n">금액</th><th></th></tr></thead><tbody>${pays.slice().reverse().map(p=>`<tr><td>${fmt(p.d)} ${p.d.slice(0,4)}</td><td>${esc(p.m||'미기록')}</td><td class="n">${p.a!=null?won(p.a):'-'}</td><td class="n pbt"><button class="sm" data-pe="${s.id}|${s.log.indexOf(p)}" aria-label="${fmt(p.d)} 결제 수정">수정</button>${p===last?`<button class="sm" data-a="unpay" data-id="${s.id}">결제 취소</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div>결제 기록 없음</div>'}`;
 }
 
 /* 출석부 */
@@ -1277,7 +1278,7 @@ function renderRev(){
   const by=METHODS.map(k=>({k,v:rows.filter(r=>r.p.m===k).reduce((a,r)=>a+(+r.p.a||0),0),c:rows.filter(r=>r.p.m===k).length}));
   const mx=Math.max(1,...by.map(b=>b.v));
   $('#rBars').innerHTML=by.map(b=>`<div class="mb"><span>${b.k}</span><span class="tr"><i style="width:${b.v/mx*100}%"></i></span><b>${won(b.v)} <span class="note">${b.c}건</span></b></div>`).join('');
-  $('#rList').innerHTML=rows.length?`<div class="scroll"><table class="t"><thead><tr><th>결제일</th><th>학생</th><th>방법</th><th class="n">금액</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${fmt(r.p.d)}</td><td>${esc(r.s.name)}</td><td>${esc(r.p.m||'미기록')}</td><td class="n">${r.p.a!=null?won(r.p.a):'-'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">이 달에는 결제 기록이 없어요.</div>';
+  $('#rList').innerHTML=rows.length?`<div class="scroll"><table class="t"><thead><tr><th>결제일</th><th>학생</th><th>방법</th><th class="n">금액</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${fmt(r.p.d)}</td><td>${esc(r.s.name)}</td><td>${esc(r.p.m||'미기록')}</td><td class="n">${r.p.a!=null?won(r.p.a):'-'}</td><td class="n"><button class="sm" data-pe="${r.s.id}|${r.s.log.indexOf(r.p)}">수정</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">이 달에는 결제 기록이 없어요.</div>';
 }
 const shiftM=n=>{const [y,m]=rMonth.split('-').map(Number);const d=new Date(y,m-1+n,1);rMonth=d.getFullYear()+'-'+pad(d.getMonth()+1);renderRev()};
 $('#mPrev').onclick=()=>shiftM(-1);$('#mNext').onclick=()=>shiftM(1);
@@ -1305,8 +1306,8 @@ function renderSet(){const P=sMan||setPer(sOff),{a,b}=P,cur=!sMan&&!sOff;
   $('#sMsg').textContent=[odd?`결제 방법이나 금액이 기록되지 않은 결제 ${odd}건은 빠져 있어요.`:'',nof.length?`첫 수업일을 알 수 없는 결제 ${nof.length}건(결제일이 이 기간)은 빠져 있어요.`:''].filter(Boolean).join(' ');
   const sd=d=>fmt(d).split('(')[0];
   L.sort((x,y)=>x.f.d.localeCompare(y.f.d)||x.l.d.localeCompare(y.l.d)||x.s.name.localeCompare(y.s.name,'ko'));
-  $('#sListT').textContent=`결제 내역 ${L.length}건 (첫 수업일 순)`;
-  $('#sList').innerHTML=L.length?`<table class="t"><thead><tr><th>이름</th><th>결제일</th><th>방법</th><th class="n">금액</th><th>첫 수업일</th></tr></thead><tbody>${L.map(({s,l,f})=>`<tr><td>${esc(s.name)}</td><td>${sd(l.d)}</td><td>${esc(l.m||'미기록')}</td><td class="n">${l.a!=null?won(l.a):'-'}</td><td>${f?(f.plan?`<span class="pl">${sd(f.d)} 예정</span>`:sd(f.d)):'-'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">이 기간에 첫 수업이 있는 결제가 없어요.</div>';
+  $('#sListT').innerHTML=`결제 내역 ${L.length}건 (첫 수업일 순) <span class="note" style="font-weight:400">· 줄을 누르면 결제 수정</span>`;
+  $('#sList').innerHTML=L.length?`<table class="t"><thead><tr><th>이름</th><th>결제일</th><th>방법</th><th class="n">금액</th><th>첫 수업일</th></tr></thead><tbody>${L.map(({s,l,f})=>`<tr class="pek" data-pe="${s.id}|${s.log.indexOf(l)}" title="눌러서 결제 수정"><td>${esc(s.name)}</td><td>${sd(l.d)}</td><td>${esc(l.m||'미기록')}</td><td class="n">${l.a!=null?won(l.a):'-'}</td><td>${f?(f.plan?`<span class="pl">${sd(f.d)} 예정</span>`:sd(f.d)):'-'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">이 기간에 첫 수업이 있는 결제가 없어요.</div>';
   if(document.activeElement!==$('#sRate'))$('#sRate').value=rate;if(document.activeElement!==$('#sSd'))$('#sSd').value=setSd()}
 /* 결제분 첫 수업일: 이 결제로 시작한 회차의 첫 수업 (다음 결제가 마감한 회차의 첫날, 마지막 결제면 지금 회차의 첫날). 아직 수업 전이면 다음 정규 수업일(예정) */
 function payFirst(s,ps,i){const p=ps[i],nx=ps[i+1];
