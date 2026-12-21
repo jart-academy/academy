@@ -412,7 +412,7 @@ header h1{padding-right:56px}
 .chip.d.st{background:var(--redBg)}
 #absDlg h4{margin:14px 0 4px;font-size:14px;color:var(--mute);font-weight:500}
 #aMode{width:100%;margin:8px 0 2px}#aMode button{flex:1}
-#aWhy{grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 10px}
+#aWhy{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0 10px}#aWhy button{white-space:nowrap;padding-left:2px;padding-right:2px;min-width:0}
 .mvrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .from{padding:10px 12px;border-radius:12px;background:var(--paper);margin:10px 0;font-size:14px}
 #aInfo{margin:8px 0 0;min-height:1.4em}
@@ -654,7 +654,7 @@ header h1{padding-right:56px}
   <div class="seg" role="group" aria-label="종류" id="aMode"><button data-m="ab">결석</button><button data-m="mv">일정 변경</button><button data-m="mk">보강 일정 미정</button><button data-m="sj">이번만 과목 변경</button></div>
   <div class="from" id="aFrom"></div>
   <div id="aAb">
-    <h4>결석 사유</h4><div class="pm" role="group" aria-label="결석 사유" id="aWhy"><button>시험</button><button>여행</button><button>질병</button><button>기타</button></div>
+    <h4>결석 사유</h4><div class="pm" role="group" aria-label="결석 사유" id="aWhy"><button>시험</button><button>여행</button><button>질병</button><button>공휴일</button><button>기타</button></div>
     <label>메모 (선택)<input id="aMemo" placeholder="예: 중간고사, 가족여행" autocomplete="off"></label>
     <label style="margin-top:10px" id="aToL">여러 날 빠지면 마지막 날 (선택)<input type="date" id="aTo"></label>
   </div>
