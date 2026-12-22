@@ -1229,7 +1229,7 @@ const WCSS=`.pwf{font-size:11px;font-family:"Malgun Gothic","Apple SD Gothic Neo
 .pwk th{background:#eee;font-size:1.09em;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pwk td.h{width:3.1em;text-align:center;color:#333;font-weight:700}.pwk th.h{width:3.1em}
 .pwk tr{break-inside:avoid;page-break-inside:avoid}
-.pc{display:block;padding:0 0 0 2.4em;margin:0;border:0;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pc{display:block;padding:0 0 0 .15em;margin:0;border:0;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pc b{font-weight:700;margin-right:.27em}
 .pc.pe{}
 .pc i{font-style:normal;font-weight:700;font-size:.82em;border:1px solid #e08a00;color:#a65c00;padding:0 .2em;margin-left:.3em;border-radius:3px;line-height:1}
@@ -1246,7 +1246,7 @@ function weekPrintBody(day){
   for(let hr=WK_FROM;hr<=WK_TO;hr++){
     rows+=`<tr><td class="h">${wkLab(hr)}</td>`+ORDER.map((w,i)=>{const hb=w===0&&(hr===HOLD_HR||hr===HOLD_HR+1);if(w===0&&hr===HOLD_HR+1)return '';
       return (hb?'<td rowspan="2">':'<td>')+(hb?wkSlot(ds[i],w,hr).concat(wkSlot(ds[i],w,hr+1)):wkSlot(ds[i],w,hr)).map(e=>
-      `<span class="pc${e.ab?' pa':''}${e.tmp?' pt':''}${e.eg?' pe':''}"><span><b>${e.tmp?'☆':''}${t12(e.t)}</b>${esc(e.s.name)}</span>${e.eg?'<i>E</i>':''}${e.ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`).join('')+(hb&&(hl.length||!wkEg)?holdBox(hl,true):'')+'</td>'}).join('')+'</tr>';
+      `<span class="pc${e.ab?' pa':''}${e.tmp?' pt':''}${e.eg?' pe':''}${e.lead?' plx':''}"><span><b>${e.tmp?'☆':''}${t12(e.t)}</b>${esc(e.s.name)}</span>${e.eg?'<i>E</i>':''}${e.ab?`<small>${e.ab.r==='일정 변경'?'변경':esc(e.ab.r)}</small>`:''}</span>`).join('')+(hb&&(hl.length||!wkEg)?holdBox(hl,true):'')+'</td>'}).join('')+'</tr>';
   }
   const o=weekOrig(ds[0]);
   const inner=`<h1 class="pwh">${wkName()} ${wkLabel(ds)}<small>/ ${wkEg?`일렉 수업 총 ${o.e}회`:`수업 총 ${o.a+o.e}회 (일반 ${o.a}회 | 일렉 ${o.e}회)`}</small></h1>
@@ -1257,7 +1257,7 @@ function weekPrintBody(day){
   const W=1084,H=735,fr=document.createElement('iframe');
   fr.style.cssText=`position:absolute;left:-99999px;top:0;width:${W}px;height:${H}px;border:0;visibility:hidden`;document.body.append(fr);
   const doc=fr.contentDocument;doc.open();doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:0}${WCSS}</style></head><body><div class="pwf">${inner}</div></body></html>`);doc.close();
-  const box=doc.querySelector('.pwf'),pcs=[...doc.querySelectorAll('.pc:not(.pa)')]; /* 결석·변경 줄(사유 포함)은 두 줄이 돼도 됨 → 공휴일 등으로 글씨가 작아지지 않게 */
+  const box=doc.querySelector('.pwf'),pcs=[...doc.querySelectorAll('.pc:not(.pa):not(.plx)')]; /* 결석·변경 줄(사유 포함)은 두 줄이 돼도 됨 → 공휴일 등으로 글씨가 작아지지 않게 */
   /* 한 장에 들어가고, 이름·E·사유(기타 등)가 모두 한 줄에 들어가는 가장 큰 글자 크기 (최대 18px) */
   const fits=f=>{box.style.fontSize=f+'px';if(doc.documentElement.scrollHeight>H)return false;
     return pcs.every(e=>e.getBoundingClientRect().height<f*1.12*1.6)};
