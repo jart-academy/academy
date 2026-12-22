@@ -573,6 +573,7 @@ header h1{padding-right:56px}
     <div class="note" id="sMsg" style="margin:8px 2px 0"></div>
     <div class="strate"><label>수익 비율<input id="sRate" inputmode="numeric" maxlength="3" autocomplete="off"></label><span>%</span><label>정산 시작 매달<input id="sSd" inputmode="numeric" maxlength="2" autocomplete="off"></label><span>일</span><button class="dbtn" id="sSave">저장</button></div>
     <h2 class="s" id="sListT" style="margin-top:22px">결제 내역</h2>
+    <div class="seg" role="group" aria-label="정렬" id="sSort" style="margin:0 0 8px"><button data-k="f" aria-pressed="true">첫 수업일 순</button><button data-k="p" aria-pressed="false">결제일 순</button></div>
     <input id="sQ" type="text" placeholder="이 기간 결제 내역에서 이름 · 초성 검색 (예: ㄴㅇㅇ)" autocomplete="off" style="margin:0 0 10px">
     <div class="scroll stlist" id="sList"></div>
   </section>
@@ -1222,9 +1223,9 @@ $('#gPrint').onclick=()=>{const {f,t}=regData();doPrint({html:printHtml,title:'�
 
 /* 주간 시간표 인쇄 (A4 가로) */
 const WCSS=`.pwf{font-size:11px;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#000}
-.pwh{font:700 1.55em/1.3 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;margin:0 2.5% .36em;color:#000}.pwh small{font-size:.7em;font-weight:400;color:#444;margin-left:.7em}
-.pwk{width:95%;margin:0 auto;border-collapse:collapse;table-layout:fixed;font:1em/1.18 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#000}
-.pwk th,.pwk td{border:1px solid #888;padding:.15em .27em;vertical-align:top;text-align:left}
+.pwh{font:700 1.55em/1.3 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;margin:0 0 .3em;color:#000}.pwh small{font-size:.7em;font-weight:400;color:#444;margin-left:.7em}
+.pwk{width:100%;margin:0 auto;border-collapse:collapse;table-layout:fixed;font:1em/1.12 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#000}
+.pwk th,.pwk td{border:1px solid #888;padding:.1em .22em;vertical-align:top;text-align:left}
 .pwk th{background:#eee;font-size:1.09em;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pwk td.h{width:3.1em;text-align:center;color:#333;font-weight:700}.pwk th.h{width:3.1em}
 .pwk tr{break-inside:avoid;page-break-inside:avoid}
@@ -1232,7 +1233,7 @@ const WCSS=`.pwf{font-size:11px;font-family:"Malgun Gothic","Apple SD Gothic Neo
 .pc b{font-weight:700;margin-right:.27em}
 .pc.pe{}
 .pc i{font-style:normal;font-weight:700;font-size:.82em;border:1px solid #e08a00;color:#a65c00;padding:0 .2em;margin-left:.3em;border-radius:3px;line-height:1}
-.pc.pa{color:#777}.pc.pa span{text-decoration:line-through}.pc.pa small{margin-left:.27em}
+.pc.pa{color:#777}.pc.pa span{text-decoration:line-through}.pc.pa small{margin-left:.27em;font-size:.78em}
 .pc.pt b{color:#5b3fe0}
 #pw{padding:0 1px;margin:0}
 .phold{border:1.5px dashed #999;border-radius:4px;padding:.15em .2em;margin-top:.15em;background:#f4f4f4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -1256,10 +1257,10 @@ function weekPrintBody(day){
   const W=1084,H=735,fr=document.createElement('iframe');
   fr.style.cssText=`position:absolute;left:-99999px;top:0;width:${W}px;height:${H}px;border:0;visibility:hidden`;document.body.append(fr);
   const doc=fr.contentDocument;doc.open();doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:0}${WCSS}</style></head><body><div class="pwf">${inner}</div></body></html>`);doc.close();
-  const box=doc.querySelector('.pwf'),pcs=[...doc.querySelectorAll('.pc')];
+  const box=doc.querySelector('.pwf'),pcs=[...doc.querySelectorAll('.pc:not(.pa)')]; /* 결석·변경 줄(사유 포함)은 두 줄이 돼도 됨 → 공휴일 등으로 글씨가 작아지지 않게 */
   /* 한 장에 들어가고, 이름·E·사유(기타 등)가 모두 한 줄에 들어가는 가장 큰 글자 크기 (최대 18px) */
   const fits=f=>{box.style.fontSize=f+'px';if(doc.documentElement.scrollHeight>H)return false;
-    return pcs.every(e=>e.getBoundingClientRect().height<f*1.18*1.6)};
+    return pcs.every(e=>e.getBoundingClientRect().height<f*1.12*1.6)};
   let lo=5,hi=wkEg?24:18,fs=5;if(fits(hi))fs=hi;else{for(let k=0;k<12;k++){const mid=(lo+hi)/2;if(fits(mid)){fs=lo=mid}else hi=mid}fs=Math.floor(fs*10)/10}
   fr.remove();
   return `<div class="pwf" style="font-size:${fs}px">${inner}</div>`;
@@ -1289,7 +1290,7 @@ $('#mPrev').onclick=()=>shiftM(-1);$('#mNext').onclick=()=>shiftM(1);
 
 /* ===== 정산 (수익 탭이 보이는 계정에서만) : 총 매출 → 총 수익(비율) → 정산 = 총 수익 − 현금 매출 ===== */
 /* 정산 기간: 수업일 기준 매달 N일 ~ 다음 달 N-1일 (기본 6일). 결제분의 첫 수업일이 기간 안이면 그 결제 금액 전체를 넣음. 날짜 칸에서 직접 바꿀 수도 있음 */
-let sOff=0,sMan=null;
+let sOff=0,sMan=null,sSort='f';
 const setCfg=()=>(S.cfg||[]).find(c=>c.id==='settle')||{};
 const setRate=()=>{const c=setCfg();return +c.rate>0?+c.rate:60};
 const setSd=()=>{const n=+setCfg().sd;return n>=1&&n<=28?n:6};
@@ -1314,8 +1315,9 @@ function renderSet(){const P=sMan||setPer(sOff),{a,b}=P,cur=!sMan&&!sOff;
   const odd=rows.filter(l=>!ORD.includes(l.m)||l.a==null).length;
   $('#sMsg').textContent=[odd?`결제 방법이나 금액이 기록되지 않은 결제 ${odd}건은 빠져 있어요.`:'',nof.length?`첫 수업일을 알 수 없는 결제 ${nof.length}건(결제일이 이 기간)은 빠져 있어요.`:''].filter(Boolean).join(' ');
   const sd=d=>fmt(d).split('(')[0];
-  L.sort((x,y)=>x.f.d.localeCompare(y.f.d)||x.l.d.localeCompare(y.l.d)||x.s.name.localeCompare(y.s.name,'ko'));
-  $('#sListT').innerHTML=`결제 내역 ${L.length}건 (첫 수업일 순) <span class="note" style="font-weight:400">· 줄을 누르면 결제 수정</span>`;
+  L.sort(sSort==='p'?(x,y)=>x.l.d.localeCompare(y.l.d)||x.f.d.localeCompare(y.f.d)||x.s.name.localeCompare(y.s.name,'ko'):(x,y)=>x.f.d.localeCompare(y.f.d)||x.l.d.localeCompare(y.l.d)||x.s.name.localeCompare(y.s.name,'ko'));
+  document.querySelectorAll('#sSort button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===sSort));const sTx=sSort==='p'?'결제일 순':'첫 수업일 순';
+  $('#sListT').innerHTML=`결제 내역 ${L.length}건 (${sTx}) <span class="note" style="font-weight:400">· 줄을 누르면 결제 수정</span>`;
   /* 이름 검색: 이 기간 결제 내역만 거름 (위 합계 카드는 그대로) */
   const q=($('#sQ').value||'').trim().replace(/\s/g,''),nAll=L.length;
   if(q){const M=L.filter(x=>nameHit(x.s.name,q));L.splice(0,L.length,...M);
@@ -1339,7 +1341,7 @@ function payFirst(s,ps,i){const p=ps[i],nx=ps[i+1];
   const a=s.log.filter(l=>l.t==='a'&&l.d>=p.d&&(!nx||l.d<nx.d)).map(l=>l.d).sort()[0];if(a)return {d:a};
   if(nx)return null;let d=p.d>today()?p.d:today();for(let k=0;k<35;k++,d=addDays(d,1)){const w=parse(d).getDay();if(active(s,d)&&schedAt(s,d).some(x=>x.w===w))return {d,plan:true}}return null}
 const shiftS=n=>{if(sMan){const sh=d=>{const [y,m,dd]=d.split('-').map(Number),x=new Date(y,m-1+n,1),last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();return `${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(Math.min(dd,last))}`};sMan={a:sh(sMan.a),b:sh(sMan.b)}}else sOff+=n;renderSet()};
-$('#sQ').oninput=renderSet;$('#sPrev').onclick=()=>shiftS(-1);$('#sNext').onclick=()=>shiftS(1);$('#sNow').onclick=()=>{sOff=0;sMan=null;renderSet()};
+$('#sQ').oninput=renderSet;$('#sSort').onclick=e=>{const b=e.target.closest('[data-k]');if(b){sSort=b.dataset.k;renderSet()}};$('#sPrev').onclick=()=>shiftS(-1);$('#sNext').onclick=()=>shiftS(1);$('#sNow').onclick=()=>{sOff=0;sMan=null;renderSet()};
 ['#sA','#sB'].forEach(k=>$(k).onchange=()=>{let a=$('#sA').value,b=$('#sB').value;if(!a||!b)return;if(a>b)[a,b]=[b,a];sMan={a,b};renderSet()});
 $('#sSave').onclick=()=>{const r=+$('#sRate').value,d=+$('#sSd').value;if(!(r>0&&r<=100)){ask('비율 확인','수익 비율은 1~100 사이 숫자로 넣어 주세요.',null);return}
   if(!(d>=1&&d<=28)){ask('시작일 확인','정산 시작일은 1~28 사이 숫자로 넣어 주세요.',null);return}
