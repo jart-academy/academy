@@ -607,6 +607,7 @@ header h1{padding-right:56px}
       <div class="w"><label for="nJoin">수강 시작 (선택 · 오래된 학생이면 대략이라도)</label>
         <div class="join2"><input type="month" id="nJoin" aria-label="수강 시작 연월"><input id="nMon" inputmode="numeric" placeholder="또는 몇 개월 차" aria-label="지금 몇 개월 차" autocomplete="off"></div>
         <div class="note" id="nJoinT"></div></div>
+      <div class="w" id="nFirstW"><label for="nFirst">첫 수업일 (선택 · 비우면 오늘부터 시간표에 나와요)</label><input type="date" id="nFirst"><div class="note" id="nFirstT"></div></div>
       <label class="chkl w"><input type="checkbox" id="nEg"> <span><b style="font-weight:600">일렉기타 수강생</b> <span class="note" style="display:inline">(시간표에 E 표시)</span></span></label>
       <div class="sched"><h3>정규 수업 시간 (월~일, 오전 9시~오후 9시)</h3><div id="slots"></div><button type="button" class="sm" id="addSlot">+ 수업 시간 추가</button>
         <div id="shWhenBox" hidden style="margin-top:12px"><div class="note" style="margin-bottom:6px">수업 시간을 바꿨다면 언제부터 적용할까요?</div>
@@ -1721,7 +1722,7 @@ function slotRow(x={w:1,t:'16:00'}){
 $('#addSlot').onclick=()=>{const last=[...document.querySelectorAll('#slots .srow')].pop();
   slotRow(last?{w:+last.querySelector('.sw').value,t:last.querySelector('.stt').value}:undefined)};
 $('#nEg').addEventListener('change',()=>{document.querySelectorAll('#slots .seg1').forEach(c=>{c.checked=$('#nEg').checked})});
-function resetForm(){LREG=null;$('#shWhenBox').hidden=true;$('#shDL').hidden=true;$('#shFut').hidden=true;delete $('#add').dataset.edit;$('#add').reset();feeSet(null);$('#nJoinT').textContent='';$('#slots').innerHTML='';
+function resetForm(){LREG=null;$('#shWhenBox').hidden=true;$('#shDL').hidden=true;$('#shFut').hidden=true;delete $('#add').dataset.edit;$('#add').reset();feeSet(null);$('#nJoinT').textContent='';$('#nFirstT').textContent='';$('#nFirstW').hidden=false;$('#nFirst').min=today();$('#slots').innerHTML='';
   $('#xAtt').innerHTML='';$('#xPrev').textContent='';$('#past').open=false;$('#pastSum').textContent='기존 수강생 등록: 최근 결제와 이번 회차 수업 날짜 입력';
   feeLbl();$('#fTitle').textContent='학생 추가';$('#fSave').textContent='추가';$('#fCancel').hidden=true}
 let shWhen='all';
@@ -1735,7 +1736,7 @@ function startEdit(s){
   resetForm();$('#shWhenBox').hidden=false;shWhenSet(startOf(s)&&startOf(s)<weekRange(today())[0]&&s.log.some(l=>l.t==='a'&&l.d<weekRange(today())[0])?'week':'all');$('#nName').value=s.name;$('#nPlan').value=s.plan;feeLbl();$('#nNote').value=s.note||'';$('#nTel').value=s.tel||'';feeSet(s.fee||null);$('#nEg').checked=!!s.eg;$('#nAdult').checked=!!s.adult;$('#nJoin').value=s.joined||'';joinUpd('ym');
   s.sched.forEach(x=>slotRow(x));$('#add').dataset.edit=s.id;$('#shD').value='';shFutUpd(s);
   $('#pastSum').textContent=`이전 기록 추가 (지금 ${s.cur.length}/${s.plan}회 · 필요할 때만)`;
-  $('#fTitle').textContent=s.name+' 정보·시간표 수정';$('#fSave').textContent='수정 저장';$('#fCancel').hidden=false;
+  $('#nFirstW').hidden=true;$('#fTitle').textContent=s.name+' 정보·시간표 수정';$('#fSave').textContent='수정 저장';$('#fCancel').hidden=false;
   $('#formSec').scrollIntoView({behavior:'smooth'});$('#nName').focus({preventScroll:true});
 }
 /* 기존 수강생 이전 기록 */
@@ -1791,7 +1792,9 @@ function joinUpd(src){
   if(src!=='mon')$('#nMon').value=j&&j<=max?ymDiff(j,max)+1:'';
   $('#nJoinT').textContent=!j?'':j>max?`${j.slice(0,4)}년 ${+j.slice(5)}월 시작 예정 → ${+j.slice(5)}월 1일부터 시간표·결제 알림에 나와요`:`${j.slice(0,4)}년 ${+j.slice(5)}월 시작 → 이번 달이 ${ymDiff(j,max)+1}개월 차 (${durTxt(ymDiff(j,max)+1)})`;
 }
-$('#nJoin').oninput=$('#nJoin').onchange=()=>joinUpd('ym');$('#nMon').oninput=()=>joinUpd('mon');
+$('#nJoin').oninput=$('#nJoin').onchange=()=>joinUpd('ym');
+/* 첫 수업일: 새로 등록할 때만. 이 날짜부터 시간표·결제 알림에 나옴 */
+$('#nFirst').onchange=$('#nFirst').oninput=()=>{const d=$('#nFirst').value;$('#nFirstT').textContent=!d?'':d<today()?'지난 날짜는 아래 ‘기존 수강생 등록’에 수업 날짜로 넣어 주세요.':`${fmt(d)}부터 시간표·결제 알림에 나와요.`};$('#nMon').oninput=()=>joinUpd('mon');
 /* 수강료: 130,000 · 250,000 · 직접 입력 */
 const FEES=[130000,250000];let feeMode=null;
 function feeSet(v,direct){
@@ -1813,6 +1816,8 @@ $('#add').addEventListener('submit',e=>{
   e.preventDefault();const name=$('#nName').value.trim();if(!name)return;
   const plan=+$('#nPlan').value,note=$('#nNote').value.trim(),tel=$('#nTel').value.trim(),fee=num($('#nFee').value),eg=$('#nEg').checked,adult=$('#nAdult').checked,id=$('#add').dataset.edit,jn=$('#nJoin').value;
   if(jn&&!/^\d{4}-\d{2}$/.test(jn)){ask('수강 시작 확인','수강 시작은 2025-03처럼 연-월로 넣어 주세요.',null);return}
+  const fst=!id&&!$('#nFirstW').hidden?$('#nFirst').value:'';
+  if(fst&&fst<today()){ask('첫 수업일 확인','첫 수업일은 오늘 이후로 골라 주세요. 이미 지난 수업은 아래 ‘기존 수강생 등록’에 날짜로 넣으면 돼요.',null);return}
   if(jn&&jn>ymAdd(curYM(),12)){ask('수강 시작 확인','수강 시작은 1년 안쪽으로 넣어 주세요.',null);return}
   const seen=new Set(),sched=[...document.querySelectorAll('#slots .srow')].map(r=>{const o={w:+r.querySelector('.sw').value,t:r.querySelector('.stt').value};if(r.querySelector('.seg1').checked&&!$('#nEg').checked)o.eg=true;return o})
     .filter(x=>{const k=x.w+x.t;if(seen.has(k))return false;seen.add(k);return true});
@@ -1830,7 +1835,7 @@ $('#add').addEventListener('submit',e=>{
       s.name=name;s.plan=plan;s.note=note;if(tel)s.tel=tel;else delete s.tel;s.fee=fee;s.sched=Array.isArray(s.sh)&&s.sh.length?schedAt(s,today()):sched;if(s.eg&&!eg&&Array.isArray(s.sh)){const md=weekRange(today())[0];s.sh.forEach(h=>{if(h.d<md)h.sched=h.sched.map(x=>({...x,eg:true}))})}s.eg=eg;if(adult)s.adult=true;else delete s.adult;if(jn)s.joined=jn;else delete s.joined;
       /* 수강 시작이 다음 달 이후(시작 예정)이고 아직 출석이 없으면 그 달 1일부터 시간표에 나오게 */
       if(jn&&jn>curYM()&&!s.log.some(l=>l.t==='a'))s.since=jn+'-01';else if(s.since&&s.since>today()&&!(jn&&jn>curYM()))s.since=today()}
-    else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:jn&&jn>curYM()&&!xd.length?jn+'-01':[today(),...xd].sort()[0]};if(tel)s.tel=tel;if(adult)s.adult=true;if(jn)s.joined=jn;S.students.push(s);if(LREG){const L=leadById(LREG);if(L){L.st='won';if(L.name!==s.name){L.inq=L.name;L.name=s.name}L.sid=s.id;L.won=today();delete L.next}}}
+    else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:fst&&!xd.length?fst:jn&&jn>curYM()&&!xd.length?jn+'-01':[today(),...xd].sort()[0]};if(tel)s.tel=tel;if(adult)s.adult=true;if(jn)s.joined=jn;S.students.push(s);if(LREG){const L=leadById(LREG);if(L){L.st='won';if(L.name!==s.name){L.inq=L.name;L.name=s.name}L.sid=s.id;L.won=today();delete L.next}}}
     if(pd&&!s.log.some(l=>l.t==='p'&&l.d===pd)){const p={t:'p',d:pd,cyc:[]};if(pa)p.a=pa;if(pm)p.m=pm;s.log.push(p)}
     /* 줄 하나 = 수업 1회. 같은 날짜가 2줄이면 그날 수업 2회 (앞 시간부터) */
     const xc={};xd.forEach(d=>xc[d]=(xc[d]||0)+1);
