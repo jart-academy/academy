@@ -782,6 +782,7 @@ const ymDiff=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7
 const joinOf=s=>s.joined||((startOf(s)||'').slice(0,7))||null;
 const durTxt=n=>n<12?n+'개월':Math.floor(n/12)+'년'+(n%12?' '+n%12+'개월':'');
 function tenure(s){const j=joinOf(s);if(!j)return null;
+  if(j>curYM())return {j,n:0,txt:'수강 시작 예정',range:`${j.replace('-','.')} ~`};
   const endYM=s.end&&s.end<today()?s.end.slice(0,7):curYM(),n=Math.max(1,ymDiff(j,endYM)+1);
   return {j,n,txt:(s.end&&s.end<today()?'수강 기간 ':'수강 ')+(s.joined?'약 ':'')+durTxt(n)+(s.end&&s.end<today()?'':' 차'),range:`${j.replace('-','.')} ~ ${s.end?s.end.slice(0,7).replace('-','.'):'현재'}`}}
 /* 결석·변경은 수업 시간(t)별. t가 없는 예전 기록은 그날 모든 수업에 적용 */
@@ -1597,7 +1598,7 @@ function dateMax(root){root.querySelectorAll('input[type=date]:not([max])').forE
   root.querySelectorAll('input[type=month]:not([max])').forEach(i=>i.max='2099-12')}
 dateMax(document);
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)dateMax(n.parentNode||n)}))).observe(document.body,{childList:true,subtree:true});
-$('#nJoin').max=curYM();
+$('#nJoin').max=ymAdd(curYM(),12);
 
 /* 화면 테마 */
 const PALS=[{k:'blue',n:'로열 블루',c:['#1e3bd6','#3460ff','#5b97ff'],m:'#2346e0'},{k:'mint',n:'민트 그린',c:['#067a63','#0fa883','#3fd0a6'],m:'#0b8f70'},
@@ -1784,11 +1785,11 @@ $('#xPd').onchange=()=>{if(!$('#xPa').value){const f=num($('#nFee').value);if(f)
 $('#xPa').oninput=()=>{const n=num($('#xPa').value);$('#xPa').value=n?n.toLocaleString('ko-KR'):''};
 $('#nPlan').addEventListener('change',xUpd);
 function joinUpd(src){
-  const max=curYM();$('#nJoin').max=max;
+  const max=curYM();$('#nJoin').max=ymAdd(max,12);
   if(src==='mon'){const n=parseInt(num($('#nMon').value));$('#nJoin').value=n>0&&n<600?ymAdd(max,-(n-1)):''}
   const j=$('#nJoin').value;
   if(src!=='mon')$('#nMon').value=j&&j<=max?ymDiff(j,max)+1:'';
-  $('#nJoinT').textContent=!j?'':j>max?'이번 달 이후로는 넣을 수 없어요.':`${j.slice(0,4)}년 ${+j.slice(5)}월 시작 → 이번 달이 ${ymDiff(j,max)+1}개월 차 (${durTxt(ymDiff(j,max)+1)})`;
+  $('#nJoinT').textContent=!j?'':j>max?`${j.slice(0,4)}년 ${+j.slice(5)}월 시작 예정 → ${+j.slice(5)}월 1일부터 시간표·결제 알림에 나와요`:`${j.slice(0,4)}년 ${+j.slice(5)}월 시작 → 이번 달이 ${ymDiff(j,max)+1}개월 차 (${durTxt(ymDiff(j,max)+1)})`;
 }
 $('#nJoin').oninput=$('#nJoin').onchange=()=>joinUpd('ym');$('#nMon').oninput=()=>joinUpd('mon');
 /* 수강료: 130,000 · 250,000 · 직접 입력 */
@@ -1812,7 +1813,7 @@ $('#add').addEventListener('submit',e=>{
   e.preventDefault();const name=$('#nName').value.trim();if(!name)return;
   const plan=+$('#nPlan').value,note=$('#nNote').value.trim(),tel=$('#nTel').value.trim(),fee=num($('#nFee').value),eg=$('#nEg').checked,adult=$('#nAdult').checked,id=$('#add').dataset.edit,jn=$('#nJoin').value;
   if(jn&&!/^\d{4}-\d{2}$/.test(jn)){ask('수강 시작 확인','수강 시작은 2025-03처럼 연-월로 넣어 주세요.',null);return}
-  if(jn&&jn>curYM()){ask('수강 시작 확인','수강 시작은 이번 달 이후로 넣을 수 없어요.',null);return}
+  if(jn&&jn>ymAdd(curYM(),12)){ask('수강 시작 확인','수강 시작은 1년 안쪽으로 넣어 주세요.',null);return}
   const seen=new Set(),sched=[...document.querySelectorAll('#slots .srow')].map(r=>{const o={w:+r.querySelector('.sw').value,t:r.querySelector('.stt').value};if(r.querySelector('.seg1').checked&&!$('#nEg').checked)o.eg=true;return o})
     .filter(x=>{const k=x.w+x.t;if(seen.has(k))return false;seen.add(k);return true});
   const shDate=$('#shD').value;if($('#add').dataset.edit&&shWhen==='date'&&!(shDate>today())){ask('날짜 확인','미리 예약은 내일 이후 날짜로 골라 주세요.',null);return}
@@ -1826,8 +1827,10 @@ $('#add').addEventListener('submit',e=>{
         if(shWhen==='all'){if(fut.length)s.sh=[{d:'0000-01-01',sched},...fut];else delete s.sh}
         else{const md=shWhen==='date'?shDate:weekRange(today())[0];
           s.sh=(Array.isArray(s.sh)&&s.sh.length?s.sh:[{d:'0000-01-01',sched:s.sched}]).filter(h=>h.d<md||(shWhen!=='date'&&h.d>today()));if(!s.sh.length)s.sh=[{d:'0000-01-01',sched:s.sched}];s.sh.push({d:md,sched});s.sh.sort((a,b)=>a.d.localeCompare(b.d))}}
-      s.name=name;s.plan=plan;s.note=note;if(tel)s.tel=tel;else delete s.tel;s.fee=fee;s.sched=Array.isArray(s.sh)&&s.sh.length?schedAt(s,today()):sched;if(s.eg&&!eg&&Array.isArray(s.sh)){const md=weekRange(today())[0];s.sh.forEach(h=>{if(h.d<md)h.sched=h.sched.map(x=>({...x,eg:true}))})}s.eg=eg;if(adult)s.adult=true;else delete s.adult;if(jn)s.joined=jn;else delete s.joined}
-    else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:[today(),...xd].sort()[0]};if(tel)s.tel=tel;if(adult)s.adult=true;if(jn)s.joined=jn;S.students.push(s);if(LREG){const L=leadById(LREG);if(L){L.st='won';if(L.name!==s.name){L.inq=L.name;L.name=s.name}L.sid=s.id;L.won=today();delete L.next}}}
+      s.name=name;s.plan=plan;s.note=note;if(tel)s.tel=tel;else delete s.tel;s.fee=fee;s.sched=Array.isArray(s.sh)&&s.sh.length?schedAt(s,today()):sched;if(s.eg&&!eg&&Array.isArray(s.sh)){const md=weekRange(today())[0];s.sh.forEach(h=>{if(h.d<md)h.sched=h.sched.map(x=>({...x,eg:true}))})}s.eg=eg;if(adult)s.adult=true;else delete s.adult;if(jn)s.joined=jn;else delete s.joined;
+      /* 수강 시작이 다음 달 이후(시작 예정)이고 아직 출석이 없으면 그 달 1일부터 시간표에 나오게 */
+      if(jn&&jn>curYM()&&!s.log.some(l=>l.t==='a'))s.since=jn+'-01';else if(s.since&&s.since>today()&&!(jn&&jn>curYM()))s.since=today()}
+    else{s={id:uid(),name,plan,note,fee,eg,sched,cur:[],log:[],abs:[],since:jn&&jn>curYM()&&!xd.length?jn+'-01':[today(),...xd].sort()[0]};if(tel)s.tel=tel;if(adult)s.adult=true;if(jn)s.joined=jn;S.students.push(s);if(LREG){const L=leadById(LREG);if(L){L.st='won';if(L.name!==s.name){L.inq=L.name;L.name=s.name}L.sid=s.id;L.won=today();delete L.next}}}
     if(pd&&!s.log.some(l=>l.t==='p'&&l.d===pd)){const p={t:'p',d:pd,cyc:[]};if(pa)p.a=pa;if(pm)p.m=pm;s.log.push(p)}
     /* 줄 하나 = 수업 1회. 같은 날짜가 2줄이면 그날 수업 2회 (앞 시간부터) */
     const xc={};xd.forEach(d=>xc[d]=(xc[d]||0)+1);
