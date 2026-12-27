@@ -370,6 +370,7 @@ header h1{padding-right:56px}
 .fbbar button{min-height:40px}
 .fbbar.inapp{box-shadow:var(--sh),inset 4px 0 0 #f2a900;background:light-dark(#fff8e1,#3a3010)}.fbbar.inapp .msg b{color:var(--ink)}
 .fbbar .fbx{color:var(--mute);background:none}
+body.seen #bkWarn,body.seen #msgBar{display:none}
 #fbPill{font-size:13px;padding:0 14px;height:44px;min-height:44px;border-radius:99px;background:rgb(255 255 255/.16);border:1px solid rgb(255 255 255/.3);color:#fff}#fbPill b{color:#3ddc84}
 @media(max-width:600px){#fbPill{width:44px;padding:0}#fbPill span{display:none}header.band .wrap>div:first-child{padding-right:104px}}
 .gbtn{display:inline-flex;align-items:center;gap:8px;background:#fff!important;color:#1f1f1f!important;border:1px solid #c7c7c7!important;font-weight:600}
@@ -450,6 +451,7 @@ header h1{padding-right:56px}
   <div id="inApp" class="fbbar inapp" hidden></div>
   <button id="bigInst" class="biginst" hidden>📲 앱으로 설치하기</button>
   <div id="fbBar" class="fbbar" hidden></div>
+  <div id="seenBar" class="fbbar inapp" role="status" hidden></div>
   <div class="bar">
     <div class="datenav">
       <button id="prev" aria-label="전날">◀</button>
@@ -801,7 +803,7 @@ const egAny=s=>!!(s.eg||s.sched.some(x=>x.eg));
 /* 이번만 과목 변경: s.sx=[{d,t,eg}] — 그 날 그 시간 수업만 통기타↔일렉기타 */
 /* 계정별 기능 켜기: 지인용 주소에서는 이 계정 데이터에 켜 둔 경우만 (주소 끝에 #feat-sj 붙여 한 번 열면 켜짐, #feat-sj-off 끄기) */
 const featSJ=()=>!FB_HOST||!!((S.cfg||[]).find(c=>c.id==='feat')||{}).sj;
-function featApply(){const h=location.hash;if(!/feat-sj/.test(h))return;const on=!/feat-sj-off/.test(h);
+function featApply(){if(seen)return;const h=location.hash;if(!/feat-sj/.test(h))return;const on=!/feat-sj-off/.test(h);
   if(featSJ()!==on)change(()=>{const f=S.cfg.find(c=>c.id==='feat');if(f)f.sj=on?1:0;else S.cfg.push({id:'feat',sj:on?1:0})});
   history.replaceState(null,'',location.pathname+location.search);$('#st').textContent=(on?'이번만 과목 변경 기능을 켰어요':'이번만 과목 변경 기능을 껐어요')+' · '+$('#st').textContent}
 addEventListener('hashchange',()=>{if(FB_HOST)featApply()});
@@ -1670,7 +1672,7 @@ function cwrite(kind,id,body){
   const run=()=>(body?col.doc(id).set(JSON.parse(body)):col.doc(id).delete()).catch(e=>{
     if(e&&(e.code==='unavailable'||e.code==='deadline-exceeded'))return new Promise(r=>setTimeout(r,800+Math.random()*800)).then(()=>body?col.doc(id).set(JSON.parse(body)):col.doc(id).delete());
     throw e});
-  wq[key]=(wq[key]||Promise.resolve()).then(run).then(()=>{pending--;stMsg()},e=>{pending--;
+  wq[key]=(wq[key]||Promise.resolve()).then(run).then(()=>{pending--;stMsg();seenSave()},e=>{pending--;seenBad=true;
     $('#st').textContent=e&&(e.code==='quota_exceeded'||e.code==='resource-exhausted')?'저장 공간이 가득 찼어요. 백업을 복사해 두고 알려 주세요.':e&&e.code==='permission-denied'?'저장 권한이 없어요. 로그아웃 후 다시 로그인해 주세요.':'저장하지 못한 내용이 있어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'});
 }
 function persist(prev){
@@ -1691,7 +1693,43 @@ function save(prev){
     }catch(e){$('#st').textContent='저장하지 못했어요. 백업에서 내용을 복사해 두세요.'}
   },500);
 }
-function change(fn){if(cloud&&!ready){$('#st').textContent='아직 불러오는 중이에요 · 잠시 후 다시 눌러 주세요';return false}const prev=cloud?snapState():null;fn();S.students.forEach(rollPre);render();save(prev);return true}
+function change(fn){if(seen){seenNo();return false}if(cloud&&!ready){$('#st').textContent='아직 불러오는 중이에요 · 잠시 후 다시 눌러 주세요';return false}const prev=cloud?snapState():null;fn();S.students.forEach(rollPre);render();save(prev);return true}
+
+/* ===== 마지막으로 본 기록 (구글 로그인한 브라우저만) =====
+   다음에 열 때 서버를 기다리는 동안 '보기 전용'으로 먼저 보여 주는 사본. 학생 기록 저장소(LS)와는 따로 IndexedDB에 둠.
+   이 사본은 서버에 올리거나 비교 기준으로 쓰지 않음: 서버 기록이 오면 S를 원래 값(base)으로 되돌린 뒤 서버 기록으로 채움 */
+const SK='academy-lastseen',SEEN_DAYS=30; /* localStorage의 SK = 사본 주인의 uid ('-'는 지우다 만 상태) */
+let seen=null,seenUid=null,seenKey=null,seenT=null,seenBad=false,seenHold=0; /* seen: 사본을 찾는 중이거나(at 없음) 보여 주는 중(at 있음) · seenUid: 지금 로그인한 uid · seenKey: 저장해도 되는 uid */
+const seenMark=()=>{try{return localStorage.getItem(SK)}catch(e){return null}};
+const seenDb=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open(SK,1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>no(o.error);
+  o.onsuccess=()=>{const d=o.result;try{const t=d.transaction('s',mode),r=fn(t.objectStore('s'));t.oncomplete=()=>{d.close();ok(r.result)};t.onabort=()=>{d.close();no(t.error)}}catch(e){d.close();no(e)}}});
+/* 서버가 확인해 준 상태만, 손을 멈춘 뒤 한가할 때 저장. 연락처·계좌·수익 설정은 기기에 남기지 않음 */
+function seenSave(){clearTimeout(seenT);if(seenKey)seenT=setTimeout(()=>(window.requestIdleCallback||setTimeout)(()=>{
+  const uid=seenKey;if(!uid||!ready||pending||seenBad)return;const noTel=o=>o.tel?{...o,tel:'연락처는 연결 후 표시'}:o;
+  const v={uid,at:Date.now(),data:JSON.stringify({students:S.students.map(noTel),extra:S.extra,cfg:S.cfg.filter(c=>c.k==='lead'||c.id==='feat').map(noTel)})};
+  seenDb('readwrite',s=>s.put(v,'v')).then(()=>{if(seenKey!==uid)return seenDel();localStorage.setItem(SK,uid)}).catch(()=>{if(!seenMark())seenDel()})}),2000)}
+function seenDel(){seenKey=null;clearTimeout(seenT);try{localStorage.setItem(SK,'-')}catch(e){}
+  return Promise.race([seenDb('readwrite',s=>s.clear()).then(()=>localStorage.removeItem(SK)),new Promise(r=>setTimeout(r,1500))]).catch(()=>{})}
+const seenAt=()=>{const d=new Date(seen.at);return fmt(ymd(d))+' '+tlabel(pad(d.getHours())+':'+pad(d.getMinutes()))};
+function seenMsg(){if(!seen||!seen.at)return;const b=$('#seenBar'),n=navigator.onLine===false?'fail':seen.st,w={fail:'인터넷에 연결하지 못했어요',slow:'연결이 늦어요'}[n]||'최신 기록을 불러오는 중…';
+  $('#st').textContent=`마지막으로 본 기록이에요 (${seenAt()} 기준) · 보기만 할 수 있어요 · ${w}`;if(!$('#fbBar').classList.contains('on'))$('#fbBar').hidden=true;
+  b.hidden=false;b.innerHTML=`<span class="msg"><b>마지막으로 본 기록이에요 (${seenAt()} 기준)</b> · 지금은 보기만 할 수 있어요. ${w}</span>${n?'<button id="seenRe">다시 연결</button>':''}`;
+  if(n)$('#seenRe').onclick=()=>location.reload()}
+function seenNo(){if(!seen.at){queueMicrotask(()=>{$('#st').textContent='아직 불러오는 중이에요 · 잠시 후 다시 눌러 주세요'});return}
+  queueMicrotask(seenMsg);ask('아직 쓸 수 없어요',`지금 보이는 건 ${seenAt()}에 마지막으로 본 기록이에요. 방금 누른 것은 저장되지 않았어요. 서버에서 최신 기록을 받으면 바로 쓸 수 있어요.`,null)}
+/* 사본 치우기. all: 로그아웃 상태·다른 계정이면 가려진 화면과 검색칸까지 모두 비움 */
+function seenOff(all){const o=seen;seen=null;document.body.classList.remove('seen');$('#seenBar').hidden=true;if(!o||!o.at)return;seenHold=performance.now()+500;S=o.base;pick=null;
+  if(all){open.clear();['#q','#gQ','#tq'].forEach(k=>$(k).value='');renderHits();['week','all','lead','reg','rev','stat','pay','day'].forEach(v=>{view=v;render()});$('#dlg').classList.remove('open')}}
+function seenAuth(uid){if(seenKey!==uid)seenKey=null;const m=seenMark();if(m&&m!==uid){seenOff(true);seenDel()}}
+/* 사본이 보이는 동안 누를 수 있는 것(보기·이동만). 가장 안쪽 버튼을 기준으로 보고, 여기에 없으면 모두 막음 */
+const SEEN_BTN='button,a,[tabindex],[data-att],[data-pe],[data-ed],[data-stu],[data-go],summary,input,select,textarea,label',
+  SEEN_OK='.clrx,[data-go],[data-stu],[data-a=more],[data-a=dtop],summary,#thBtn,#fbPill,#bigInst,#dInst,input:not([type=file]),select,textarea,label',SEEN_IN='#views,.datenav,#filt,#lFilt,#gPre,#wMode,.inav,.mnav,#thDlg,#dlg,#fbBar,#seenBar,#inApp';
+function seenStart(){const uid=seenMark();if(!uid||uid==='-')return;const me=seen={uid},none=()=>{if(seen===me&&!me.at)seen=null};
+  document.addEventListener('click',e=>{const hold=performance.now()<seenHold;if(!hold&&(!seen||!seen.at))return;const b=e.target.closest(SEEN_BTN);if(b&&(b.matches(SEEN_OK)||b.closest(SEEN_IN)))return;e.stopPropagation();e.preventDefault();if(b&&!hold)seenNo()},true); /* hold: 최신 기록으로 바뀌며 화면이 밀리는 0.5초 동안 다른 학생이 눌리지 않게 */
+  setTimeout(none,3000);setTimeout(()=>{if(seen===me){me.st=me.st||'slow';seenMsg()}},10000);
+  seenDb('readonly',s=>s.get('v')).then(v=>{if(seen!==me)return;if(!v||v.uid!==uid||!(Date.now()-v.at<SEEN_DAYS*864e5))throw 0;
+    const d=norm(JSON.parse(v.data)),base=S;try{S=d;document.body.classList.add('seen');render()}catch(e){S=base;document.body.classList.remove('seen');render();throw e}
+    me.base=base;me.at=v.at;seenMsg()}).catch(none)}
 
 function ask(t,b,ok,okText='확인'){$('#dT').textContent=t;$('#dB').textContent=b;$('#dOk').textContent=okText;$('#dNo').hidden=!ok;$('#dlg').classList.add('open');
   $('#dOk').onclick=()=>{$('#dlg').classList.remove('open');ok&&ok()};$('#dOk').focus()}
@@ -2286,7 +2324,8 @@ function fbUI(user,state){
     pl.onclick=()=>{localStorage.setItem('fbBarOpen',op?'0':'1');fbUI(user)};if(!op)return;
     b.innerHTML=`<span class="msg"><b>● PC·폰 연동 중</b> · ${esc(user.email||'구글 계정')}</span><button id="fbOut">로그아웃</button><button class="fbx" id="fbFold" title="접기">숨기기</button>`;
     $('#fbFold').onclick=pl.onclick;
-    $('#fbOut').onclick=()=>ask('로그아웃','로그아웃하면 이 기기에서는 연동된 기록이 보이지 않아요. 기록은 구글 계정에 안전하게 남아 있고, 다시 로그인하면 그대로 보여요.',()=>{FB.U.signOut(FB.auth).then(()=>location.reload())},'로그아웃');return}
+    $('#fbOut').onclick=()=>ask('로그아웃','로그아웃하면 이 기기에서는 연동된 기록이 보이지 않아요. 기록은 구글 계정에 안전하게 남아 있고, 다시 로그인하면 그대로 보여요.',()=>{seenDel().then(()=>FB.U.signOut(FB.auth)).then(()=>location.reload())},'로그아웃');return}
+  if(state==='fail'&&seen){seen.st='fail';if(seen.at){seenMsg();return}}
   if(state==='loading'){b.innerHTML='<span class="msg">연동 기능을 불러오는 중…</span>';return}
   if(!cloud)$('#st').textContent='이 브라우저에만 저장돼요 · 백업을 자주 복사해 두세요';
   if(state==='fail'){b.innerHTML='<span class="msg">연동 기능을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. 지금은 <b>이 브라우저에만</b> 저장돼요.</span>';return}
@@ -2310,15 +2349,18 @@ function fbStart(F,fs,uid){
     return {doc:id=>({set:o=>F.setDoc(F.doc(ref,id),o),delete:()=>F.deleteDoc(F.doc(ref,id))}),onSnapshot:(cb,err)=>F.onSnapshot(ref,cb,err)}};
   const c={students:mk('students'),extra:mk('extra'),cfg:mk('cfg')};
   let got={s:null,x:null},migrated=false;
-  const timer=setTimeout(()=>{if(!ready)$('#st').textContent='연결이 늦어요 · 인터넷 연결을 확인해 주세요'},10000);
+  const timer=setTimeout(()=>{if(!ready&&!(seen&&seen.at))$('#st').textContent='연결이 늦어요 · 인터넷 연결을 확인해 주세요'},10000);
   const clone=d=>JSON.parse(JSON.stringify(d.data()||{}));
   const apply=()=>{
     if(!got.s||!got.x)return;
+    const live=!got.s.metadata.fromCache&&!got.x.metadata.fromCache;
+    if(seen){if(seen.at&&!live){seen.st='slow';seenMsg();return}seenOff()} /* 서버가 확인하기 전의 빈 결과로는 사본을 바꾸지 않음 */
     const keep=(arr,docs)=>{const m={};arr.forEach(o=>m[o.id]=o);return docs.map(d=>{const v={...clone(d),id:d.id},o=m[d.id];
       if(!o)return v;Object.keys(o).forEach(k=>delete o[k]);return Object.assign(o,v)})};
     S=norm({students:keep(S.students,got.s.docs),extra:keep(S.extra,got.x.docs),cfg:got.c?keep(S.cfg,got.c.docs):S.cfg});
     render();$('#bk').value=JSON.stringify(S);
-    if(!got.s.metadata.fromCache&&!got.x.metadata.fromCache){clearTimeout(timer);ready=true;if(!pending)stMsg();if(!migrated){migrated=true;migrate()}}
+    if(live){clearTimeout(timer);ready=true;if(!pending){stMsg();seenBad=false}if(!migrated){migrated=true;migrate()}
+      if(got.c&&!got.c.metadata.fromCache&&seenUid===uid){seenKey=uid;seenSave()}}
   };
   const migrate=()=>{featApply();
     if(S.students.length||S.extra.length)return;
@@ -2327,19 +2369,19 @@ function fbStart(F,fs,uid){
     S=norm(JSON.parse(JSON.stringify(l)));render();persist({s:{},x:{}});
     $('#st').textContent=`이 브라우저에 있던 기록(학생 ${S.students.length}명)을 구글 계정으로 옮겼어요`;
   };
-  clearTimeout(saveT);CLOUD_LABEL='구글 계정';cloud=c;ready=false;$('#st').textContent='불러오는 중…';
-  const fail=e=>{$('#st').textContent=e&&e.code==='permission-denied'?'기록을 읽을 권한이 없어요. 로그아웃 후 다시 로그인해 주세요.':'연결이 끊겼어요 · 새로고침해 주세요'};
+  clearTimeout(saveT);CLOUD_LABEL='구글 계정';cloud=c;ready=false;$('#st').textContent='불러오는 중…';seenMsg();
+  const fail=e=>{if(seen){if(e&&e.code==='permission-denied'){seenOff(true);seenDel()}else{seen.st='fail';if(seen.at){seenMsg();return}}}$('#st').textContent=e&&e.code==='permission-denied'?'기록을 읽을 권한이 없어요. 로그아웃 후 다시 로그인해 주세요.':'연결이 끊겼어요 · 새로고침해 주세요'};
   c.students.onSnapshot(q=>{got.s=q;apply()},fail);
   c.extra.onSnapshot(q=>{got.x=q;apply()},fail);
   c.cfg.onSnapshot(q=>{got.c=q;apply()},()=>{});
 }
 if(FB_HOST&&!APP)(async()=>{
-  fbUI(null,'loading');
+  fbUI(null,'loading');seenStart();
   try{
     const [A,U,F]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(FBV+f)));
     const app=A.initializeApp(FBC),auth=U.getAuth(app),fs=F.getFirestore(app);
     FB={U,auth};let started=false;
-    U.onAuthStateChanged(auth,user=>{fbUI(user);ownerCheck(user);if(user&&!started){started=true;fbStart(F,fs,user.uid)}});
+    U.onAuthStateChanged(auth,user=>{seenUid=user?user.uid:null;seenAuth(seenUid);fbUI(user);ownerCheck(user);if(user&&!started){started=true;fbStart(F,fs,user.uid)}});
   }catch(e){fbUI(null,'fail')}
 })();
 /* 카카오톡 등 앱 안의 브라우저로 열면: 앱 설치·구글 로그인이 안 되므로 [크롬으로 열기] 안내 */
