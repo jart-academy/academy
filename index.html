@@ -189,6 +189,7 @@ tr.sgh td{background:var(--soft,#f1f4fb);font-weight:700;padding-top:10px}tr.sgh
 .sper{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:0 2px 12px;font-size:14px}.sper input{width:auto;min-width:9.5em}
 .tag.pre{background:#e3f6ec;color:#11804a}.tag.lst{background:#fde8e8;color:#c0392b}.wk .chip b.wend{display:block;width:max-content;margin:2px 0 0;padding:0 5px;border-radius:6px;background:#fde8e8;color:#c0392b;font-size:11px;font-weight:700;line-height:17px;white-space:nowrap}
 .eq{display:grid;gap:6px;margin-top:10px}.eq button{text-align:left;padding:9px 12px;line-height:1.35}.eq button small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+.srow .capw{flex-basis:100%;grid-column:1/-1;margin:0}.capw{margin:8px 0 0;padding:8px 11px;border-radius:10px;background:#fff1f0;color:#c0392b;font-size:13px;font-weight:600;line-height:1.4}
 .pbt{white-space:nowrap}.pbt button+button{margin-left:6px}tr.pek{cursor:pointer}tr.pek:hover td{background:var(--soft,#f3f6ff)}
 .strate{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 2px 0;font-size:14px;color:var(--mute)}.strate label{display:flex;align-items:center;gap:8px;margin:0}.strate input{width:4.5em;text-align:right}
 .revtop{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;margin-bottom:14px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:20px 22px}
@@ -668,6 +669,7 @@ header h1{padding-right:56px}
   </div>
   <div id="aMv" hidden>
     <h4 id="aMvH">바뀐 수업</h4><div class="mvrow"><label>날짜<input type="date" id="mD"></label><label>시간<select id="mT"></select></label></div>
+    <div class="capw" id="aCap" hidden></div>
   </div>
   <p class="note" id="aInfo"></p>
   <div class="err" id="aE"></div>
@@ -690,6 +692,7 @@ header h1{padding-right:56px}
     <label>진행 상태<select id="ldSt"></select></label>
     <label>체험 날짜<input type="date" id="ldTd"></label>
     <label>체험 시간<select id="ldTt"></select></label>
+    <div class="capw w" id="ldCap" hidden></div>
     <label class="w">메모<textarea id="ldMemo" rows="2" placeholder="원하는 곡, 상담 내용 등"></textarea></label>
   </div>
   <div class="err" id="ldE"></div>
@@ -827,6 +830,17 @@ function rollPre(s){const p=preOf(s);if(!p||s.cur.length<s.plan)return;p.cyc=s.c
 /* 종료 예정: 마지막 수업일까지 남은 수업이 이번 회차 안에서 끝나면 결제 알림 안 띄움 */
 const noPay=s=>!!s.end&&upList(s,s.plan+1,s.end).length<=s.plan-s.cur.length;
 const due=s=>s.cur.length>=s.plan&&!preOf(s)&&!noPay(s);
+/* 동시간 정원: 수업 1시간 · 겹치는 시간에 최대 5명. 결석·옮겨 간 수업은 빼고, 보강·체험은 넣음 */
+const CAP=5,LEN=60,mn=t=>+t.slice(0,2)*60+ +t.slice(3,5),hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+function capChk(d,t,skip){const a=mn(t),b=a+LEN;
+  const E=dayEntries(d).filter(e=>!e.ab&&!(skip&&skip(e))).map(e=>({e,a:mn(e.t),b:mn(e.t)+LEN})).filter(x=>x.a<b&&x.b>a);
+  const pts=[...new Set([a,...E.map(x=>x.a),...E.map(x=>x.b)])].filter(p=>p>=a&&p<b).sort((x,y)=>x-y);
+  let mx=0,seg=null;pts.forEach((p,i)=>{const n=E.filter(x=>x.a<=p&&x.b>p).length;if(n>mx){mx=n;const q=pts[i+1]??b;seg={a:p,b:q,L:E.filter(x=>x.a<=p&&x.b>p)}}else if(n===mx&&seg&&seg.b===p){seg.b=pts[i+1]??b}});
+  if(mx<CAP)return null;
+  const by={};seg.L.forEach(x=>by[x.e.t]=(by[x.e.t]||0)+1);
+  return {n:mx,txt:`${t12(hm(seg.a))}~${t12(hm(Math.min(seg.b,seg.a+LEN)))}에 이미 ${mx}명이 있어요 (${Object.keys(by).sort().map(k=>t12(k)+' '+by[k]+'명').join(' · ')})`}}
+/* 시간 선택칸에 마감 표시 */
+function capMark(sel,d,skip){if(!sel)return;[...sel.options].forEach(o=>{if(!o.value)return;const c=d?capChk(d,o.value,skip):null;o.textContent=tlabel(o.value)+(c?' · 마감':'');o.disabled=!!c&&!o.selected})}
 const startOf=s=>[s.since,firstAtt(s)].filter(Boolean).sort()[0]||null;
 const ended=s=>!!s.end&&s.end<today();
 const active=(s,d)=>{const st=startOf(s);return (!st||st<=d)&&(!s.end||d<=s.end)};
@@ -1500,11 +1514,14 @@ function openAbs(s,day,t,re){
   const ra=re&&s.abs.find(a=>a.d===day&&a.r==='일정 변경'&&a.mv&&(!a.t||a.t===t));
   AB={s,day,t,mode:ra?'mv':'ab',why:'시험',eg:!egAt(s,day,t),re:ra?{d:ra.mv,t:ra.mt||t}:null};const f4=featSJ();$('#aMode [data-m=sj]').hidden=!f4;$('#aMode').classList.toggle('f4',f4);$('#aT').textContent=s.name+' 결석·일정 변경';
   $('#aFrom').innerHTML=`원래 수업: <b>${fmt(day)} ${t12(t)}</b>`;$('#aMemo').value='';$('#aTo').value='';$('#aTo').min=day;
-  $('#mD').value=AB.re?AB.re.d:day;$('#mT').innerHTML=topts(AB.re?AB.re.t:t);$('#aE').textContent='';
+  $('#mD').value=AB.re?AB.re.d:day;$('#mT').innerHTML=topts(AB.re?AB.re.t:t);$('#aE').textContent='';mvCap();
   if(AB.re){$('#aT').textContent=s.name+' 일정 다시 변경';$('#aFrom').innerHTML=`원래 수업: <b>${fmt(day)} ${t12(t)}</b><br>지금 바뀐 수업: <b>${fmt(AB.re.d)} ${t12(AB.re.t)}</b>`}
   absUpd();$('#absDlg').classList.add('open');
 }
-function absUpd(){if(!AB)return;
+/* 일정 변경할 때: 옮기는 학생 자신(원래 칸·지금 바뀐 칸)은 빼고 셈 */
+const mvSkip=()=>{const {s,day,t,re}=AB;return e=>e.s.id===s.id&&((e.t===t&&!e.tmp&&$('#mD').value===day)||(re&&e.tmp&&e.t===re.t&&$('#mD').value===re.d))};
+function mvCap(){if(!AB)return;capMark($('#mT'),$('#mD').value,mvSkip());const c=$('#mD').value&&$('#mT').value?capChk($('#mD').value,$('#mT').value,mvSkip()):null;$('#aCap').hidden=!c||AB.mode!=='mv';if(c)$('#aCap').textContent=`⚠ 이 시간은 정원(${CAP}명)이 찼어요. ${c.txt}`}
+function absUpd(){if(!AB)return;mvCap();
   $('#aMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===AB.mode));
   $('#aWhy').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===AB.why));
   $('#aAb').hidden=AB.mode==='mv'||AB.mode==='sj';$('#aMv').hidden=AB.mode!=='mv';$('#aSj').hidden=AB.mode!=='sj';$('#aToL').hidden=AB.mode==='mk';
@@ -1523,7 +1540,7 @@ function absUpd(){if(!AB)return;
 $('#aMode').onclick=e=>{const b=e.target.closest('[data-m]');if(b){AB.mode=b.dataset.m;$('#aE').textContent='';absUpd()}};
 $('#aSjB').onclick=e=>{const b=e.target.closest('[data-eg]');if(b){AB.eg=b.dataset.eg==='1';absUpd()}};
 $('#aWhy').onclick=e=>{const b=e.target.closest('button');if(b){AB.why=b.textContent;absUpd()}};
-$('#aTo').onchange=absUpd;
+$('#aTo').onchange=absUpd;$('#mD').addEventListener('change',mvCap);$('#mT').addEventListener('change',mvCap);
 $('#aNo').onclick=()=>$('#absDlg').classList.remove('open');
 $('#aEdit').onclick=()=>{$('#absDlg').classList.remove('open');if(AB&&AB.s)startEdit(AB.s)};
 $('#absDlg').onclick=e=>{if(e.target.id==='absDlg')$('#absDlg').classList.remove('open')};
@@ -1543,6 +1560,7 @@ $('#aOk').onclick=()=>{
   const nd=$('#mD').value,nt=$('#mT').value;
   if(!nd){$('#aE').textContent='바뀐 날짜를 골라 주세요.';return}
   const re=AB.re;
+  const cp=!(nd===day&&nt===t)&&capChk(nd,nt,mvSkip());if(cp){$('#aE').textContent=`정원 ${CAP}명이 넘어서 일정 변경이 어려워요. ${cp.txt}`;return}
   if(re&&nd===re.d&&nt===re.t){$('#aE').textContent='지금 바뀐 수업과 같은 날짜·시간이에요.';return}
   if(nd===day&&nt===t){if(!re){$('#aE').textContent='원래 수업과 같은 날짜·시간이에요.';return}
     /* 다시 변경에서 원래 날짜·시간을 고르면 원래 수업으로 되돌림 */
@@ -1750,11 +1768,21 @@ $('#tAdd').onclick=()=>addTemp(false);$('#tAddChk').onclick=()=>addTemp(true);
 $('#tq').oninput=()=>{pick=null;renderHits()};
 
 /* 학생 폼 + 시간표 입력 */
+/* 정규 시간표: 적용 시작일 뒤 첫 4주 중 그 요일·시간이 정원 넘는지 (그 학생 자신은 빼고) */
+function slotFrom(){const id=$('#add').dataset.edit;if(id)return shWhen==='date'&&$('#shD').value>today()?$('#shD').value:today();const f=$('#nFirstW').hidden?'':$('#nFirst').value;return f&&f>today()?f:today()}
+function slotCap(w,t,sid){let d=slotFrom();for(let i=0;i<7&&parse(d).getDay()!==w;i++)d=addDays(d,1);
+  for(let k=0;k<4;k++,d=addDays(d,7)){const c=capChk(d,t,e=>e.s.id===sid);if(c)return {d,...c}}return null}
+function slotMark(r){const id=$('#add').dataset.edit,s=id&&byId(id),w=+r.querySelector('.sw').value,sel=r.querySelector('.stt');
+  const mine=t=>s&&s.sched.some(x=>x.w===w&&x.t===t);let d=slotFrom();for(let i=0;i<7&&parse(d).getDay()!==w;i++)d=addDays(d,1);
+  [...sel.options].forEach(o=>{const c=!mine(o.value)&&slotCap(w,o.value,id);o.textContent=tlabel(o.value)+(c?' · 마감':'');o.disabled=!!c&&!o.selected});
+  const c=!mine(sel.value)&&slotCap(w,sel.value,id);let wv=r.querySelector('.capw');if(!wv){wv=document.createElement('div');wv.className='capw';r.append(wv)}
+  wv.hidden=!c;if(c)wv.textContent=`⚠ ${fmt(c.d)} ${c.txt}`}
+const slotMarkAll=()=>document.querySelectorAll('#slots .srow').forEach(slotMark);
 function slotRow(x={w:1,t:'16:00'}){
   const d=document.createElement('div');d.className='srow';
   d.innerHTML=`<select class="sw" aria-label="요일">${ORDER.map(w=>`<option value="${w}"${w===x.w?' selected':''}>${WD[w]}요일</option>`).join('')}</select>
     <select class="stt" aria-label="시간">${topts(x.t)}</select><label class="chkl sge"><input type="checkbox" class="seg1"${x.eg?' checked':''}> 일렉기타</label><button type="button" class="sm" data-rm>삭제</button>`;
-  d.querySelector('[data-rm]').onclick=()=>d.remove();const cb=d.querySelector('.seg1');if($('#nEg').checked)cb.checked=true;cb.onchange=()=>{if(!cb.checked)$('#nEg').checked=false};$('#slots').append(d);
+  d.querySelector('[data-rm]').onclick=()=>d.remove();d.querySelector('.sw').addEventListener('change',()=>slotMark(d));d.querySelector('.stt').addEventListener('change',()=>slotMark(d));setTimeout(()=>slotMark(d));const cb=d.querySelector('.seg1');if($('#nEg').checked)cb.checked=true;cb.onchange=()=>{if(!cb.checked)$('#nEg').checked=false};$('#slots').append(d);
 }
 $('#addSlot').onclick=()=>{const last=[...document.querySelectorAll('#slots .srow')].pop();
   slotRow(last?{w:+last.querySelector('.sw').value,t:last.querySelector('.stt').value}:undefined)};
@@ -1767,7 +1795,7 @@ function resetForm(){LREG=null;priSet(0);$('#shWhenBox').hidden=true;$('#shDL').
   $('#xAtt').innerHTML='';$('#xPrev').textContent='';$('#past').open=false;$('#pastSum').textContent='기존 수강생 등록: 최근 결제와 이번 회차 수업 날짜 입력';
   feeLbl();$('#fTitle').textContent='학생 추가';$('#fSave').textContent='추가';$('#fCancel').hidden=true}
 let shWhen='all';
-function shWhenSet(v){shWhen=v;$('#shWhen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$('#shDL').hidden=v!=='date';
+function shWhenSet(v){shWhen=v;setTimeout(slotMarkAll);$('#shWhen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$('#shDL').hidden=v!=='date';
   if(v==='date'&&!$('#shD').value){const t=parse(today()),n=new Date(t.getFullYear(),t.getMonth()+1,1);$('#shD').value=ymd(n)}$('#shD').min=addDays(today(),1)}
 function shFutUpd(s){const f=s?shFut(s):[],b=$('#shFut');b.hidden=!f.length;if(!f.length){b.innerHTML='';return}
   b.innerHTML='<span style="flex-basis:100%;font-weight:700">예약된 시간표 변경</span>'+f.map(h=>`<span>📅 <b>${fmt(h.d)}부터</b> ${esc(schedTx(h.sched))}</span>`).join('')+`<button type="button" class="sm" id="shFutX">예약 취소</button>`;
@@ -1835,6 +1863,7 @@ function joinUpd(src){
 }
 $('#nJoin').oninput=$('#nJoin').onchange=()=>joinUpd('ym');
 /* 첫 수업일: 새로 등록할 때만. 이 날짜부터 시간표·결제 알림에 나옴 */
+$('#shD').addEventListener('change',slotMarkAll);$('#nFirst').addEventListener('change',slotMarkAll);
 $('#nFirst').onchange=$('#nFirst').oninput=()=>{const d=$('#nFirst').value;$('#nFirstT').textContent=!d?'':d<today()?'지난 날짜는 아래 ‘기존 수강생 등록’에 수업 날짜로 넣어 주세요.':`${fmt(d)}부터 시간표·결제 알림에 나와요.`};$('#nMon').oninput=()=>joinUpd('mon');
 /* 수강료: 130,000 · 250,000 · 직접 입력 */
 const FEES=[130000,250000];let feeMode=null;
@@ -1863,6 +1892,8 @@ $('#add').addEventListener('submit',e=>{
   const seen=new Set(),sched=[...document.querySelectorAll('#slots .srow')].map(r=>{const o={w:+r.querySelector('.sw').value,t:r.querySelector('.stt').value};if(r.querySelector('.seg1').checked&&!$('#nEg').checked)o.eg=true;return o})
     .filter(x=>{const k=x.w+x.t;if(seen.has(k))return false;seen.add(k);return true});
   const shDate=$('#shD').value;if($('#add').dataset.edit&&shWhen==='date'&&!(shDate>today())){ask('날짜 확인','미리 예약은 내일 이후 날짜로 골라 주세요.',null);return}
+  {const old=id&&byId(id);const bad=sched.filter(x=>!(old&&old.sched.some(o=>o.w===x.w&&o.t===x.t))).map(x=>({x,c:slotCap(x.w,x.t,id)})).find(o=>o.c);
+   if(bad){ask('정원 초과',`${WD[bad.x.w]}요일 ${t12(bad.x.t)}은 정원 ${CAP}명이 넘어서 넣기 어려워요. ${fmt(bad.c.d)} ${bad.c.txt}. 다른 시간을 골라 주세요.`,null);return}}
   const xd=xDates().filter(d=>d<=today()),pd=$('#xPd').value,pm=$('#xPm').value,pa=num($('#xPa').value);
   if(xDates().some(d=>d>today())){ask('날짜 확인','오늘 이후의 수업 날짜는 넣을 수 없어요. 날짜를 고쳐 주세요.',null);return}
   if(!change(()=>{
@@ -2143,12 +2174,19 @@ function openLead(l,st){LD=l||null;const v=l||{st:'new',subj:'통기타',exp:'�
   $('#ldT').textContent=l?l.name+' 상담 카드':'새 상담 등록';$('#ldName').value=v.name||'';$('#ldTel').value=v.tel||'';$('#ldAge').value=v.age||'';$('#ldAdult').checked=!!v.adult;
   $('#ldSubj').value=v.subj||'통기타';$('#ldExp').value=v.exp||'처음';$('#ldSrc').value=v.src||'기타';$('#ldAt').value=v.at||today();$('#ldWant').value=v.want||'';
   $('#ldSt').value=st||v.st||'new';$('#ldWay').value=v.way||'';$('#ldTd').value=v.td||'';$('#ldTt').value=v.tt||'';$('#ldMemo').value=v.memo||'';
-  $('#ldDel').hidden=!l;$('#ldE').textContent='';$('#leadDlg').classList.add('open');(st==='trial'?$('#ldTd'):$('#ldName')).focus()}
+  $('#ldDel').hidden=!l;$('#ldE').textContent='';ldCapUpd();$('#leadDlg').classList.add('open');(st==='trial'?$('#ldTd'):$('#ldName')).focus()}
+/* 체험 예약도 동시간 정원 검사 (이 상담 자신은 빼고) */
+const ldSkip=e=>!!(e.lead&&LD&&e.lead.id===LD.id);
+const ldSame=()=>LD&&LD.td===$('#ldTd').value&&LD.tt===$('#ldTt').value;
+function ldCapUpd(){const d=$('#ldTd').value,t=$('#ldTt').value;capMark($('#ldTt'),d,ldSkip);
+  const c=d&&t&&!ldSame()?capChk(d,t,ldSkip):null;$('#ldCap').hidden=!c;if(c)$('#ldCap').textContent=`⚠ 이 시간은 정원(${CAP}명)이 찼어요. ${c.txt}`}
+$('#ldTd').addEventListener('change',ldCapUpd);$('#ldTt').addEventListener('change',ldCapUpd);
 $('#lNew').onclick=()=>openLead(null);
 $('#ldNo').onclick=()=>$('#leadDlg').classList.remove('open');
 $('#ldOk').onclick=()=>{const name=$('#ldName').value.trim(),st=$('#ldSt').value,td=$('#ldTd').value,tt=$('#ldTt').value;
   if(!name){$('#ldE').textContent='이름을 적어 주세요.';return}
   if(st==='trial'&&(!td||!tt)){$('#ldE').textContent='체험 예정이면 체험 날짜와 시간을 골라 주세요.';return}
+  {const c=td&&tt&&(st==='trial'||st==='tried')&&!ldSame()&&capChk(td,tt,ldSkip);if(c){$('#ldE').textContent=`정원 ${CAP}명이 넘어서 이 시간에는 체험 예약이 어려워요. ${c.txt}`;return}}
   const o={name,tel:$('#ldTel').value.trim(),age:$('#ldAge').value.trim(),adult:$('#ldAdult').checked,subj:$('#ldSubj').value,exp:$('#ldExp').value,src:$('#ldSrc').value,
     at:$('#ldAt').value||today(),way:$('#ldWay').value,want:$('#ldWant').value.trim(),st,td,tt,memo:$('#ldMemo').value.trim()};
   Object.keys(o).forEach(k=>{if(o[k]===''||o[k]===false)delete o[k]});
