@@ -59,6 +59,7 @@ details.chkd>summary h2::after{content:" ▾";font-size:13px}details.chkd[open]>
 .row.lead .nm .tag.st{background:var(--vioBg);color:var(--vio)}
 .nmb{all:unset;cursor:pointer;font:inherit;font-weight:700;color:inherit;border-radius:6px;padding:0 3px;margin:0 -3px;text-decoration:underline dotted 1.5px;text-decoration-color:var(--line);text-underline-offset:4px}
 .nmb:hover{color:var(--blue);background:var(--blueBg);text-decoration-color:var(--blue)}.nmb:focus-visible{outline:2px solid var(--blue)}
+#iStu td,#iStu th{white-space:nowrap}#sTitle .per{white-space:nowrap}
 .incset{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}.incset input{width:5.5em;min-height:36px;text-align:right}
 #iStu td.n,#iStu th.n{text-align:right}#iStu tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .statg>div{padding:16px 18px}.statg b{font-size:30px}
@@ -436,7 +437,9 @@ header h1{padding-right:56px}
 #pw{display:none}
 @media print{body.pw>*:not(#pw){display:none!important}body.pw #pw{display:block!important}}
 @media print{body{background:#fff}#reg,.regsum{box-shadow:none!important;padding:0!important}header,.bar,#alert,#formSec,.regbar,#gMsg,#vDay,#vWeek,#vAll,#vRev{display:none!important}#vReg{display:block!important}}
-@media(max-width:600px){.reg td.nm2{width:5em;white-space:normal}.row{grid-template-columns:1fr}.acts{justify-content:stretch}.acts button{flex:1}.acts .stk{flex:0 0 auto}.acts .stk button{flex:none}
+@media(max-width:600px){.reg td.nm2{width:5em;white-space:normal}.row{grid-template-columns:1fr}.acts{justify-content:stretch}.acts button{flex:1}.row .acts button{white-space:nowrap;padding-left:6px;padding-right:6px;min-width:0}
+.sper{display:grid;grid-template-columns:1fr auto 1fr}.sper .note{grid-column:1/-1}.sper input{min-width:0;width:100%}
+#sTitle .per{display:block;font-size:.8em;font-weight:600;color:var(--mute)}.incset input{width:4.5em}.acts .stk{flex:0 0 auto}.acts .stk button{flex:none}
   form.add{grid-template-columns:1fr 1fr}form.add .w{grid-column:1/-1}
   .slot{grid-template-columns:54px minmax(0,1fr);gap:10px}.tm{font-size:17px}#dayList,#dayDone{padding:4px 12px}
   .sum{width:100%}.hdr-r{width:100%;align-items:stretch}.pgrid{grid-template-columns:1fr 1fr}.pgrid label:first-child{grid-column:1/-1}
@@ -979,6 +982,8 @@ function render(){S.students.forEach(s=>{if(Array.isArray(s.sh)&&s.sh.length){co
     +(just.length?`<div class="alert" role="status"><h2>결제 회차가 된 학생 ${just.length}명</h2><ul>${just.map(s=>`<li><b>${esc(s.name)}</b> — ${s.plan}회 수업 완료 · 마지막 수업 ${lastBtn(s)} ${payBtn(s)}</li>`).join('')}</ul></div>`:'');
   leadBadge();if(view==='lead')renderLead();
   ['day','week','pay','all','lead','reg','rev','stat','inc','set'].forEach(v=>$('#v'+v[0].toUpperCase()+v.slice(1)).hidden=v!==view);
+  /* 학생 추가·수정 칸은 시간표·학생·상담 탭에서만 (매출·정산·통계 등에서는 숨김) */
+  $('#formSec').hidden=!['day','week','all','lead'].includes(view)&&!$('#add').dataset.edit;
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   if(view==='day')renderDay(day,ents);
   if(view==='week')renderWeek(day);
@@ -1375,7 +1380,7 @@ const setSd=()=>{const n=+setCfg().sd;return n>=1&&n<=28?n:6};
 function setPer(off){const sd=setSd(),[y,m,d]=today().split('-').map(Number);const st=new Date(y,m-1-(d<sd?1:0)+off,sd),en=new Date(st.getFullYear(),st.getMonth()+1,sd-1);
   const f=x=>`${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}`;return {a:f(st),b:f(en)}}
 function renderSet(){const P=sMan||setPer(sOff),{a,b}=P,cur=!sMan&&!sOff;
-  $('#sTitle').textContent=`정산 · ${fmt(a).split('(')[0]} ~ ${fmt(b).split('(')[0]}${cur?' (이번 기간)':''}`;
+  $('#sTitle').innerHTML=`정산 <span class="per">${fmt(a).split('(')[0]} ~ ${fmt(b).split('(')[0]}${cur?' (이번 기간)':''}</span>`;
   if(document.activeElement!==$('#sA'))$('#sA').value=a;if(document.activeElement!==$('#sB'))$('#sB').value=b;
   /* 12회·24회(3개월 선결제)는 3등분: 1·5·9회차(24회는 1·9·17회차) 출석일이 들어간 기간에 1/3씩 */
   const L=[],nof=[];S.students.forEach(s=>{const ps=s.log.filter(l=>l.t==='p');ps.forEach((l,i)=>{const sp=paySplit(s,ps,i);
@@ -2210,7 +2215,7 @@ function renderLead(){const td=today(),L=leads();
   /* 통계: 문의일 기준 한 달 */
   const m=lMonth||td.slice(0,7),[y,mm]=m.split('-').map(Number);$('#lStT').textContent=`상담 통계 · ${y}년 ${mm}월`;
   const ML=L.filter(l=>(l.at||'').startsWith(m)),nT=ML.filter(l=>l.td).length,nW=ML.filter(l=>l.st==='won').length,wW=ML.reduce((n,l)=>n+lWk(l),0),pc=(a,b)=>b?Math.round(a/b*100)+'%':'-';
-  $('#lStat').innerHTML=`<div>문의<b>${ML.length}명</b><small>이 달에 문의한 사람</small></div><div>체험<b>${nT}명</b><small>체험 수업을 잡은 사람</small></div><div>등록<b>${nW}명 <span class="lwk">(주${wW}회)</span></b><small>문의 → 등록 ${pc(nW,ML.length)} · 지금 시간표 기준 수업 횟수</small></div><div>체험 → 등록<b>${pc(ML.filter(l=>l.td&&l.st==='won').length,nT)}</b><small>체험한 사람 중 등록</small></div>`;
+  $('#lStat').innerHTML=`<div>문의<b>${ML.length}명</b><small>이 달에 문의한 사람</small></div><div>체험<b>${nT}명</b><small>체험 수업을 잡은 사람</small></div><div>등록<b>${nW}명 <span class="lwk">(주${wW}회)</span></b><small>문의 중 등록 ${pc(nW,ML.length)} · 주 횟수는 지금 시간표 기준</small></div><div>체험 → 등록<b>${pc(ML.filter(l=>l.td&&l.st==='won').length,nT)}</b><small>체험한 사람 중 등록</small></div>`;
   const rows=LSRC.map(k=>{const a=ML.filter(l=>(l.src||'기타')===k);return {k,n:a.length,t:a.filter(l=>l.td).length,w:a.filter(l=>l.st==='won').length,x:a.reduce((n,l)=>n+lWk(l),0)}});
   $('#lSrc').innerHTML=`<table class="t"><thead><tr><th>유입 경로</th><th class="n">문의</th><th class="n">체험</th><th class="n">등록</th><th class="n">등록률</th></tr></thead><tbody>${rows.map(r=>`<tr${r.n?'':' style="color:var(--mute)"'}><td>${r.k}</td><td class="n">${r.n}명</td><td class="n">${r.t}명</td><td class="n">${r.w}명${r.x?` (${r.x}회)`:''}</td><td class="n">${pc(r.w,r.n)}</td></tr>`).join('')}</tbody><tfoot><tr><td>합계</td><td class="n">${ML.length}명</td><td class="n">${nT}명</td><td class="n">${nW}명${wW?` (${wW}회)`:''}</td><td class="n">${pc(nW,ML.length)}</td></tr></tfoot></table>`;
 }
